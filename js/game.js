@@ -1,7 +1,7 @@
 /* Quiz engine: countdown -> questions (timer + speed scoring + streaks) ->
    results. Relies on window.showScreen (main.js), window.Sfx, window.Confetti. */
 window.Game = (function () {
-  const SHAPES = ['▲', '◆', '●', '■'];
+  const SHAPES = ART.SHAPES;     // drawn triangle / diamond / circle / square
 
   let queue = [];
   let idx = 0;
@@ -18,6 +18,11 @@ window.Game = (function () {
   let locked = false;
   let countdownTimer = null;
   let advanceTimer = null;
+  let advTok = 0;          // bumped when the round moves on, so stale auto-advances do nothing
+  let qTok = 0;            // bumped per question, so a late "done reading" can't start the wrong clock
+  let timerStarted = false; // the clock starts only once Pip has finished reading
+  let timed = true;        // Settings → Timer off = relaxed play, no clock
+  let paused = false;      // the "Stop playing?" dialog is open
 
   // DOM
   const el = {
@@ -38,14 +43,24 @@ window.Game = (function () {
     answers: document.getElementById('answer-grid'),
     feedback: document.getElementById('feedback'),
     fbIcon: document.getElementById('feedback-icon'),
+    fbStamp: document.getElementById('feedback-stamp'),
+    timerWrap: document.getElementById('timer-wrap'),
     fbText: document.getElementById('feedback-text'),
     fbPoints: document.getElementById('feedback-points'),
     fbNext: document.getElementById('feedback-next')
   };
 
   el.speakBtn.addEventListener('click', () => {
-    if (queue[idx]) { Sfx.tap(); readCurrent(); }
+    if (!queue[idx] || locked) return;
+    Sfx.tap(); listenWhileReading(readCurrent);
   });
+  // hearing something again never costs time: the clock waits while Pip talks
+  function listenWhileReading(fn) {
+    const tok = qTok;
+    pauseTimer();
+    fn();
+    Sfx.whenIdle(() => { if (tok === qTok && !paused) { if (timerStarted) resumeTimer(); else beginTimer(tok); } }, 15000);
+  }
 
   // Chinese-learning question types (answered by sound + pictures, no reading)
   //   zh:    hear a word, tap the character   zhpic: see a character, tap its picture
@@ -340,12 +355,17 @@ window.Game = (function () {
     return bestScore >= 72 ? best : -1;   // need a fairly confident match
   }
 
-  el.fbNext.addEventListener('click', () => { Sfx.tap(); clearTimeout(advanceTimer); next(); });
+  el.fbNext.addEventListener('click', () => {
+    if (!locked || paused) return;
+    Sfx.tap(); clearTimeout(advanceTimer); advTok++; Sfx.stopSpeak(); next();
+  });
 
   function start(pId, questions) {
     packId = pId;
     queue = questions;
     idx = 0; score = 0; streak = 0; bestStreak = 0; correctCount = 0;
+    paused = false;
+    timed = Store.getSettings().timer !== false;
     Sfx.resume();
     runCountdown();
   }
@@ -353,15 +373,16 @@ window.Game = (function () {
   function runCountdown() {
     const pack = Store.getPack(packId);
     const who = Store.getCurrentPlayer();
-    el.cdPack.textContent = (pack ? pack.emoji + ' ' + pack.name : '')
-      + (who ? ' — ' + who + ', Get Ready!' : ' — Get Ready!');
+    el.cdPack.textContent = (pack ? pack.emoji + ' ' + pack.name : '') + (who ? ' · ' + who : '');
+    const enName = pack ? pack.name.replace(/[^\x00-\x7f]+/g, '').trim() : '';
+    Sfx.sayChain([{ text: (enName ? enName + '! ' : '') + 'Get ready!', lang: 'en' }]);
     const buddy = Store.getBuddy();
     el.cdBuddy.textContent = buddy;
     el.cdBuddy.classList.toggle('hidden', !buddy);
     showScreen('countdown');
     let n = 3;
     el.cdNum.textContent = n;
-    Sfx.beep();
+    setTimeout(() => Sfx.beep(), 0);
     countdownTimer = setInterval(() => {
       n--;
       if (n > 0) {
@@ -389,12 +410,15 @@ window.Game = (function () {
 
   function showQuestion() {
     locked = false;
+    qTok++;
+    advTok++;
     stopKaraoke();
     const q = queue[idx];
     showScreen('quiz');
     el.progress.textContent = (idx + 1) + ' / ' + queue.length;
     el.score.textContent = score;
     el.feedback.classList.add('hidden');
+    if (el.fbStamp) el.fbStamp.classList.add('hidden');
 
     // ----- question visual -----
     const isCJK = q.emoji && /[㐀-鿿぀-ヿ가-힯]/.test(q.emoji);
@@ -421,8 +445,8 @@ window.Game = (function () {
       // big O (True) / X (False) buttons
       el.answers.className = 'answer-grid tf-grid';
       const defs = [
-        { cls: 'tf-o', sym: '◯', label: q.options[0] || 'True' },
-        { cls: 'tf-x', sym: '✕', label: q.options[1] || 'False' }
+        { cls: 'tf-o', sym: ART.bigO, label: q.options[0] || 'True' },
+        { cls: 'tf-x', sym: ART.bigX, label: q.options[1] || 'False' }
       ];
       defs.forEach((d, i) => {
         const btn = document.createElement('button');
@@ -458,7 +482,7 @@ window.Game = (function () {
       q.options.forEach((opt, i) => {
         const btn = document.createElement('button');
         btn.className = 'answer-btn zh-opt a' + i;
-        btn.innerHTML = '<span class="zh-opt-char"></span><span class="opt-speak" title="Hear it">🔊</span>';
+        btn.innerHTML = '<span class="zh-opt-char"></span><span class="opt-speak" title="Hear it">' + ART.speaker + '</span>';
         const chSpan = btn.querySelector('.zh-opt-char');
         chSpan.textContent = opt;
         // count visible symbols, ignoring emoji variation selectors / joiners
@@ -470,7 +494,7 @@ window.Game = (function () {
         const say = q.type === 'zhpic' && q.optZh ? q.optZh[i] : opt;
         btn.querySelector('.opt-speak').addEventListener('click', e => {
           e.stopPropagation();
-          if (!locked) { Sfx.stopSpeak(); clearSpeaking(); Sfx.speakZh(String(say), on => setSpeaking(i, on)); }
+          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => Sfx.speakZh(String(say), on => setSpeaking(i, on))); }
         });
         el.answers.appendChild(btn);
       });
@@ -480,13 +504,13 @@ window.Game = (function () {
       q.options.forEach((opt, i) => {
         const btn = document.createElement('button');
         btn.className = 'answer-btn a' + i;
-        btn.innerHTML = '<span class="shape">' + SHAPES[i] + '</span>'
+        btn.innerHTML = '<span class="shape">' + SHAPES[i % 4] + '</span>'
           + '<span class="label">' + escapeHtml(opt) + '</span>'
-          + '<span class="opt-speak" title="Hear it">🔊</span>';
+          + '<span class="opt-speak" title="Hear it">' + ART.speaker + '</span>';
         btn.addEventListener('click', () => answer(i, btn));
         btn.querySelector('.opt-speak').addEventListener('click', e => {
           e.stopPropagation();
-          if (!locked) { Sfx.stopSpeak(); clearSpeaking(); Sfx.speak(String(opt), on => setSpeaking(i, on)); }
+          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => Sfx.speak(String(opt), on => setSpeaking(i, on))); }
         });
         el.answers.appendChild(btn);
       });
@@ -503,10 +527,15 @@ window.Game = (function () {
     cancelEcho();
     if (echoBtn) echoBtn.classList.toggle('hidden', !(isZhType(q) && q.type !== 'zhodd' && echoSupported));
 
-    // auto-read the question aloud (Chinese-aware), kids decode by sound
-    setTimeout(readCurrent, 300);
-
-    startTimer(q.time || 30);
+    // auto-read the question aloud (Chinese-aware), kids decode by sound;
+    // the clock waits (striped bar) until Pip has finished reading
+    prepTimer(q.time || 30);
+    const tok = qTok;
+    setTimeout(() => {
+      if (tok !== qTok || locked) return;
+      readCurrent();
+      Sfx.whenIdle(() => { if (tok === qTok && !paused) beginTimer(tok); }, 16000);
+    }, 300);
     qStart = Date.now();
   }
 
@@ -534,14 +563,25 @@ window.Game = (function () {
     return s + '</span>';
   }
 
-  function startTimer(seconds) {
-    clearInterval(timer);
+  // show a full, waiting clock; it starts when beginTimer() is called
+  function prepTimer(seconds) {
+    clearInterval(timer); timer = null;
+    timerStarted = false;
     timerTotal = seconds * 1000;
     timerRemaining = timerTotal;
     el.timerBar.classList.remove('warn');
     el.timerBar.style.width = '100%';
     el.timerNum.textContent = seconds;
-    runTimer();
+    if (el.timerWrap) {
+      el.timerWrap.classList.toggle('off', !timed);
+      el.timerWrap.classList.add('wait');
+    }
+  }
+  function beginTimer(tok) {
+    if (tok !== qTok || timerStarted || locked || paused) return;
+    timerStarted = true;
+    if (el.timerWrap) el.timerWrap.classList.remove('wait');
+    if (timed) runTimer();
   }
 
   function runTimer() {
@@ -566,7 +606,7 @@ window.Game = (function () {
     clearInterval(timer); timer = null;
   }
   function resumeTimer() {
-    if (timer || locked || timerRemaining <= 0) return;
+    if (timer || locked || paused || !timerStarted || !timed || timerRemaining <= 0) return;
     runTimer();
   }
   // seconds actually consumed so far (excludes any paused/talking time)
@@ -608,13 +648,14 @@ window.Game = (function () {
     let gained = 0;
     if (right) {
       const factor = Math.max(0, 1 - (used / limit) * 0.5); // speed bonus, min ~half
-      gained = Math.round(500 + 500 * factor);              // 500..1000
+      gained = timed ? Math.round(500 + 500 * factor) : 750; // 500..1000 (relaxed play: 750)
       streak++;
       bestStreak = Math.max(bestStreak, streak);
       if (streak >= 2) gained += Math.min(streak, 8) * 50;  // streak bonus
       score += gained;
       correctCount++;
       Sfx.correct();
+      setTimeout(() => Sfx.stamp(), 180);
       Confetti.burst(40);
       // streak milestones get an extra emoji shower
       if (streak >= 3) {
@@ -649,8 +690,10 @@ window.Game = (function () {
     showFeedback(null, 0, q.options[q.correct]);
   }
 
-  const PRAISE = ['Correct!', 'Yes! 🎉', 'Awesome!', 'You got it!', 'Super!', 'Nice one!'];
+  const PRAISE = ['Yes!', 'You got it!', 'Awesome!', 'Super!', 'Nice one!', 'Correct!'];
+  const STAMPS = ['YES!', 'WOW!', 'GREAT!', 'SUPER!'];
   const TRYAGAIN = ['Good try!', 'Almost!', 'Keep going!', 'Nice try!'];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
 
   function showFeedback(right, gained, correctText) {
     clearTimeout(advanceTimer);
@@ -704,29 +747,40 @@ window.Game = (function () {
       const [onState, onBoundary] = karaokeHooks(karaoke(target, zhWord));
       Sfx.speakZh(zhWord, onState, onBoundary);
     };
+    // Pip pops up: cheering, comforting (never cross), or thinking at time-up
+    el.fbIcon.innerHTML = ART.pip({ mood: right === true ? 'cheer' : right === false ? 'oops' : 'think' });
+    el.fbIcon.style.animation = 'none'; void el.fbIcon.offsetWidth; el.fbIcon.style.animation = '';
+    if (el.fbStamp) {
+      el.fbStamp.classList.toggle('hidden', right !== true);
+      if (right === true) {
+        el.fbStamp.textContent = pick(STAMPS);
+        el.fbStamp.classList.remove('show'); void el.fbStamp.offsetWidth; el.fbStamp.classList.add('show');
+      }
+    }
+    const tok = ++advTok;
+    const autoNext = ms => { advanceTimer = setTimeout(() => Sfx.whenIdle(() => { if (tok === advTok && !paused) next(); }, 6000), ms); };
     if (right === true) {
-      el.fbIcon.textContent = ['🎉', '🌟', '🚀', '💪', '🏆'][Math.floor(Math.random() * 5)];
-      el.fbText.textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      const praise = pick(PRAISE);
+      el.fbText.textContent = praise;
       el.fbPoints.textContent = '+' + gained + (streak >= 2 ? '   🔥' + streak : '')
         + (cq.seq ? '   ' + cq.base + ' ' + cq.baseEn + ' · ' + cq.zh + ' ' + cq.en : '');
       el.fbNext.textContent = 'Next ▶';
       // (twins wait for the tapped character to finish before teaching both)
-      if (isZh) setTimeout(sayAnswer, cq.seq ? 1100 : 350);
-      // got it right — keep the pace, but Next can skip ahead
-      // (sentences and twins get longer so the whole thing is heard)
-      advanceTimer = setTimeout(next, cq.seq ? 5200 : isSentence ? 3300 : isZh ? 2600 : 1700);
+      if (isZh) setTimeout(() => { if (tok === advTok) sayAnswer(); }, cq.seq ? 1100 : 350);
+      else Sfx.speak(praise);
+      // got it right — keep the pace, but Next can skip ahead. Whatever Pip
+      // is saying is finished first (sentences and twins take longer).
+      autoNext(cq.seq ? 5200 : isSentence ? 3300 : isZh ? 2600 : 1700);
     } else {
-      el.fbIcon.textContent = right === false ? '🙈' : '⏰';
-      el.fbText.textContent = right === false
-        ? TRYAGAIN[Math.floor(Math.random() * TRYAGAIN.length)]
-        : "Time's up!";
+      const line = right === false ? pick(TRYAGAIN) : "Time's up!";
+      el.fbText.textContent = line;
       el.fbPoints.innerHTML = 'The answer is: <span class="ans">' + escapeHtml(correctText)
         + (cq.picHint ? ' ' + cq.picHint : '') + '</span>'
         + (cq.seq ? ' ' + escapeHtml(cq.en) + ' · the others are <span class="ans">' + escapeHtml(cq.base) + '</span> ' + escapeHtml(cq.baseEn) : '');
       el.fbNext.textContent = 'Got it ▶';
       // wrong / timed out — read the answer aloud (in Mandarin for Chinese qs)
-      if (isZh) setTimeout(sayAnswer, cq.seq ? 1100 : 450);
-      else setTimeout(() => Sfx.speak('The answer is ' + correctText), 450);
+      if (isZh) setTimeout(() => { if (tok === advTok) sayAnswer(); }, cq.seq ? 1100 : 450);
+      else setTimeout(() => tok === advTok && Sfx.sayChain([{ text: line, lang: 'en' }, { gap: 150 }, { text: 'The answer is', lang: 'en' }, { text: String(correctText), lang: 'en' }]), 450);
     }
   }
 
@@ -745,9 +799,31 @@ window.Game = (function () {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function stop() { clearInterval(timer); clearInterval(countdownTimer); clearTimeout(advanceTimer); Sfx.stopSpeak(); cancelListening(); cancelEcho(); stopKaraoke(); }
+  function stop() {
+    clearInterval(timer); timer = null; clearInterval(countdownTimer); clearTimeout(advanceTimer);
+    advTok++; qTok++; paused = false;
+    Sfx.stopSpeak(); cancelListening(); cancelEcho(); stopKaraoke();
+  }
+
+  // "Stop playing?" is open: freeze the clock and the auto-advance
+  function pause() {
+    if (paused) return;
+    paused = true;
+    pauseTimer();
+    clearTimeout(advanceTimer);
+    advTok++;
+    Sfx.stopSpeak(); cancelListening(); cancelEcho(); clearSpeaking();
+  }
+  // back to the game: the clock carries on (or starts, if Pip hadn't finished
+  // reading); after an answer the Next button waits for the child
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    if (locked) return;
+    if (timerStarted) resumeTimer(); else beginTimer(qTok);
+  }
 
   function currentPack() { return packId; }
 
-  return { start, stop, currentPack };
+  return { start, stop, currentPack, pause, resume };
 })();

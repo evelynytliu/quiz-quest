@@ -17,12 +17,39 @@
     parent: 'screen-parent'
   };
 
+  let current = 'home';
   window.showScreen = function (name) {
     Object.values(screens).forEach(id => document.getElementById(id).classList.remove('active'));
     const id = screens[name] || name;
     document.getElementById(id).classList.add('active');
+    current = name;
     window.scrollTo(0, 0);
   };
+
+  /* ---------- drawn art ----------
+     Any element with data-art="pip|star|gear|speaker|clock|home" gets its
+     picture from js/art.js; data-mood picks Pip's face. */
+  function fillArt(root) {
+    (root || document).querySelectorAll('[data-art]').forEach(el => {
+      const k = el.dataset.art;
+      if (k === 'pip') el.innerHTML = ART.pip({ mood: el.dataset.mood || 'happy' });
+      else if (k === 'star') el.innerHTML = ART.star(true);
+      else if (ART[k]) el.innerHTML = ART[k];
+    });
+    (root || document).querySelectorAll('.exit-home').forEach(b => { b.innerHTML = ART.home; });
+  }
+  window.setPip = function (el, mood) {
+    if (!el) return;
+    el.dataset.mood = mood;
+    el.innerHTML = ART.pip({ mood });
+  };
+  // "Character Quest 認字" → English part + the Chinese part in the 楷書 font
+  function packNameHtml(name) {
+    const m = String(name).match(/^(.*?)\s*([\u3400-\u9fff][\u3400-\u9fff\s]*)$/);
+    if (!m || !m[1]) return escapeHtml(name);
+    return escapeHtml(m[1]) + ' <span class="zh">' + escapeHtml(m[2]) + '</span>';
+  }
+  const enOnly = name => String(name).replace(/[^\x00-\x7f]+/g, '').trim();
 
   // one line under each game's name on the home screen
   const SUBS = {
@@ -36,12 +63,7 @@
 
   /* ---------- home ---------- */
   function renderHome() {
-    const cur = Store.getCurrentPlayer();
-    const buddy = Store.getBuddy();
-    const tagline = document.querySelector('.tagline');
-    if (tagline) tagline.textContent = cur
-      ? `Hi, ${cur}! ${buddy || '👋'}  Pick a game and beat your best`
-      : 'Pick a game and beat your high score';
+    document.getElementById('hero-line').textContent = heroLine();
 
     const coins = Store.getCoins();
     document.getElementById('home-coins').textContent = coins;
@@ -94,8 +116,8 @@
       let sub = SUBS[p.id] || (p.generated ? '∞ endless' : count + ' question' + (count === 1 ? '' : 's'));
       if (p.id === 'zh-garden') sub = plants ? `🌱 ${plants} plants` + (thirsty ? ` · 💧 ${thirsty} thirsty` : '') : sub;
       const best = Store.getBest(p.id);
-      card.innerHTML = `<span class="p-emoji">${p.emoji}</span>
-        <span class="p-name">${escapeHtml(p.name)}</span>
+      card.innerHTML = `<span class="p-emoji">${ART.packIcon(p.id) || escapeHtml(p.emoji || '❓')}</span>
+        <span class="p-name">${packNameHtml(p.name)}</span>
         <span class="p-count">${sub}${best ? ' · 🏅' + best : ''}</span>`;
       if (p.id === 'zh-garden' && thirsty) card.classList.add('thirsty');
       if (Store.isLocked(p.id)) {
@@ -113,6 +135,25 @@
     });
   }
 
+  function heroLine() {
+    const cur = Store.getCurrentPlayer();
+    return cur ? `Hi ${cur}! Pick a game and let's play!` : "Hi! I'm Pip. Pick a game and let's play!";
+  }
+  // Pip says hello; his face talks while he speaks
+  function sayHero() {
+    Sfx.resume();
+    const pip = document.getElementById('hero-pip');
+    const bubble = document.querySelector('.bubble');
+    setPip(pip, 'talk');
+    Sfx.speak(heroLine(), on => {
+      if (bubble) bubble.classList.toggle('reading', on);
+      if (!on) setPip(pip, 'happy');
+    });
+    Sfx.whenIdle(() => { setPip(pip, 'happy'); if (bubble) bubble.classList.remove('reading'); }, 8000);
+  }
+  document.getElementById('hero-say').addEventListener('click', () => { Sfx.tap(); sayHero(); });
+  document.getElementById('hero-pip').addEventListener('click', () => { Sfx.pop(); sayHero(); });
+
   /* ---------- unlocking ----------
      With a key: the padlock pops, the card lights up and the game opens.
      Without one: a little teaser of what's inside, and how to earn a key. */
@@ -126,7 +167,7 @@
       const left = Store.keysLeftToday();
       document.getElementById('key-msg').textContent = '🔒 ' + pack.name + ' — ' + (g.desc || '')
         + (left > 0 ? ' Get ⭐⭐ in any game for a key!' : ' No more keys today, try tomorrow!');
-      Sfx.speak(pack.name.replace(/[^\x00-\x7f]+/g, '').trim() + '. ' + (g.desc || '')
+      Sfx.speak(enOnly(pack.name) + '. ' + (g.desc || '')
         + (left > 0 ? ' Get two stars in any game to earn a key!' : ' Come back tomorrow for more keys!'));
       return;
     }
@@ -138,7 +179,7 @@
     Sfx.fanfare(); Sfx.coin();
     Confetti.burst(80, card.getBoundingClientRect().top + 60);
     Confetti.emojiBurst(['🔑', '✨', '🌟'], 16);
-    Sfx.speak('Unlocked! ' + pack.name.replace(/[^\x00-\x7f]+/g, '').trim() + '!');
+    Sfx.speak('Unlocked! ' + enOnly(pack.name) + '!');
     setTimeout(() => { unlocking = false; renderHome(); launchPack(pack.id); }, 1500);
   }
 
@@ -212,30 +253,58 @@
   }
 
   /* ---------- level picker (one modal, every game) ---------- */
+  const LAST_LEVEL_KEY = 'milesQuiz.lastLevel.v1';
+  function savedLevels() { try { return JSON.parse(localStorage.getItem(LAST_LEVEL_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  Object.assign(lastLevel, savedLevels());
+  function rememberLevel(id, lv) {
+    lastLevel[id] = lv;
+    try { localStorage.setItem(LAST_LEVEL_KEY, JSON.stringify(lastLevel)); } catch (e) {}
+  }
   function openLevels(pack, g) {
-    document.getElementById('level-title').textContent = pack.emoji + ' ' + pack.name;
+    document.getElementById('level-title').innerHTML = escapeHtml(pack.emoji) + ' ' + packNameHtml(pack.name);
     document.getElementById('level-desc').textContent = g.desc || 'Pick a level';
     const box = document.getElementById('level-buttons');
     box.innerHTML = '';
     g.levels.forEach((lv, i) => {
       const btn = document.createElement('button');
-      btn.className = 'level-btn';
+      btn.className = 'level-btn' + (lastLevel[pack.id] === i + 1 ? ' last' : '');
       btn.dataset.level = i + 1;
       btn.innerHTML = escapeHtml(lv[0]) + '<br><small>' + escapeHtml(lv[1]) + '</small>';
       btn.addEventListener('click', () => {
         Sfx.tap();
-        lastLevel[pack.id] = i + 1;
+        rememberLevel(pack.id, i + 1);
         closeModal('level-modal');
         g.start(i + 1);
       });
       box.appendChild(btn);
     });
     document.getElementById('level-modal').classList.remove('hidden');
+    // Pip reads the question and each level, lighting up the one he's on
+    const btns = [...box.children];
+    const items = [{ text: g.desc || 'Pick a level', lang: 'en' }, { gap: 250 }];
+    g.levels.forEach((lv, i) => {
+      items.push({ text: enOnly(lv[0]), lang: 'en',
+        onStart: () => btns[i] && btns[i].classList.add('reading'),
+        onEnd: () => btns[i] && btns[i].classList.remove('reading') }, { gap: 200 });
+    });
+    Sfx.sayChain(items);
   }
-  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+    document.querySelectorAll('.level-btn.reading').forEach(b => b.classList.remove('reading'));
+    Sfx.stopSpeak();
+  }
 
   document.querySelectorAll('[data-close]').forEach(b => {
-    b.addEventListener('click', () => closeModal(b.dataset.close));
+    b.addEventListener('click', () => { Sfx.tap(); closeModal(b.dataset.close); });
+  });
+  // tapping the dim backdrop closes a dialog too (the leave dialog = "keep playing")
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', e => {
+      if (e.target !== m) return;
+      if (m.id === 'leave-modal') stayInGame();
+      else closeModal(m.id);
+    });
   });
 
   /* ---------- parent gate ---------- */
@@ -315,6 +384,7 @@
       if (gateThen) { const fn = gateThen; gateThen = null; fn(); return; }
       Editor.refresh();
       renderReport();
+      renderErrors();
       renderUnlockStatus();
       showScreen('parent');
     } else {
@@ -328,9 +398,59 @@
     showScreen('home');
   });
 
-  // 🏠 exit-to-home buttons shown during the countdown and quiz
-  function goHome() { Sfx.tap(); Game.stop(); Mini.stop(); renderHome(); showScreen('home'); }
-  document.querySelectorAll('.exit-home').forEach(b => b.addEventListener('click', goHome));
+  // 🏠 buttons. Halfway through a quiz or a mini-game Pip checks first
+  // ("Stop playing?") and the quiz waits; elsewhere it just goes home.
+  function goHome() { Game.stop(); Mini.stop(); closeModal('leave-modal'); renderHome(); showScreen('home'); }
+  function askLeave() {
+    Sfx.tap();
+    if (current !== 'quiz' && current !== 'mini') { goHome(); return; }
+    if (current === 'quiz') Game.pause();
+    document.getElementById('leave-modal').classList.remove('hidden');
+    Sfx.speak('Stop playing?');
+  }
+  function stayInGame() {
+    Sfx.tap();
+    closeModal('leave-modal');
+    if (current === 'quiz') Game.resume();
+  }
+  document.querySelectorAll('.exit-home').forEach(b => b.addEventListener('click', askLeave));
+  document.getElementById('leave-stay').addEventListener('click', stayInGame);
+  document.getElementById('leave-go').addEventListener('click', () => { Sfx.tap(); goHome(); });
+
+  /* ---------- settings ---------- */
+  function applySettings() {
+    const st = Store.getSettings();
+    Sfx.configure({ voice: st.voice, sfx: st.sfx });
+    document.getElementById('set-voice').checked = !!st.voice;
+    document.getElementById('set-sfx').checked = !!st.sfx;
+    document.getElementById('set-timer').checked = !!st.timer;
+  }
+  document.getElementById('open-settings').addEventListener('click', () => {
+    Sfx.tap(); applySettings();
+    document.getElementById('settings-modal').classList.remove('hidden');
+  });
+  [['set-voice', 'voice'], ['set-sfx', 'sfx'], ['set-timer', 'timer']].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener('change', e => {
+      Store.setSetting(key, e.target.checked);
+      applySettings();
+      Sfx.tap();
+      if (key === 'voice' && e.target.checked) Sfx.speak("Okay! I'll read to you.");
+    });
+  });
+
+  /* ---------- problem log (grown-ups) ---------- */
+  function renderErrors() {
+    const box = document.getElementById('err-log');
+    if (!box) return;
+    const list = Store.getErrors();
+    box.innerHTML = list.length
+      ? list.map(e => '<div class="err-row"><b>' + new Date(e.t).toLocaleString() + (e.n > 1 ? ' ×' + e.n : '')
+          + '</b>' + escapeHtml(e.m) + '</div>').join('')
+      : '<div class="err-row">目前沒有問題 👍</div>';
+  }
+  document.getElementById('err-clear').addEventListener('click', () => { Store.clearErrors(); renderErrors(); });
+  window.addEventListener('error', e => Store.logError((e.message || 'error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+  window.addEventListener('unhandledrejection', e => Store.logError('promise: ' + ((e.reason && e.reason.message) || e.reason)));
 
   /* ---------- results buttons ---------- */
   document.getElementById('play-again').addEventListener('click', () => { Sfx.tap(); replay(); });
@@ -389,6 +509,8 @@
   }
 
   /* ---------- boot ---------- */
+  fillArt();
+  applySettings();
   Store.load();
   Editor.init();
   Prizes.init();
@@ -396,6 +518,7 @@
   renderPlayers();
   renderHome();
   showScreen('home');
-  // unlock audio on first interaction (browser autoplay policy)
+  // unlock audio on first interaction (browser autoplay policy) — audio.js
+  // also unlocks iPad speech on the very first touch
   document.addEventListener('click', () => Sfx.resume(), { once: true });
 })();

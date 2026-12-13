@@ -4,22 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Quiz Quest!</title>
-  <meta name="theme-color" content="#ec5f49" />
+  <meta name="theme-color" content="#A9D8D3" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20260905b" />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213" />
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
 
   <!-- ============ HOME ============ -->
   <section id="screen-home" class="screen active">
+    <header class="hud home-hud">
+      <h1 class="brand"><span class="brand-star" data-art="star"></span>Quiz <b>Quest</b></h1>
+      <button id="open-settings" class="hb" type="button" title="Settings" aria-label="Settings" data-art="gear"></button>
+    </header>
     <div class="home-wrap">
-      <h1 class="logo">Quiz <span>Quest</span></h1>
-      <p class="tagline">Pick a game and beat your high score</p>
+      <div class="hero">
+        <div id="hero-pip" class="hero-pip" data-art="pip"></div>
+        <div class="bubble">
+          <p id="hero-line" class="tagline">Hi! I'm Pip. Pick a game and let's play!</p>
+          <button id="hero-say" class="say-btn" type="button" title="Hear it" aria-label="Hear it" data-art="speaker"></button>
+        </div>
+      </div>
 
       <div class="name-row">
         <span class="name-label">Player:</span>
@@ -27,7 +36,10 @@
         <button id="add-player" class="add-player" type="button" title="Add a player" aria-label="Add a player">＋</button>
       </div>
 
-      <button id="open-prizes" class="prize-btn" type="button">🎁 Prize Machine
+      <div class="home-dash">
+      <button id="open-prizes" class="prize-btn" type="button">
+        <span class="pb-icon">🎁</span>
+        <span class="pb-text"><b>Prize Machine</b><small>spend coins on stickers 扭蛋</small></span>
         <span class="coin-chip">💰 <span id="home-coins">0</span></span>
       </button>
 
@@ -40,8 +52,9 @@
         <div class="key-head">🔑 Keys 鑰匙：<span id="home-keys" class="key-count">0</span></div>
         <div id="key-msg" class="key-msg"></div>
       </div>
+      </div>
 
-      <h2 class="section-title">Choose your challenge</h2>
+      <h2 class="section-title ribbon">Choose a game</h2>
       <section class="lang-section lang-zh">
         <h3 class="lang-title"><span class="lang-badge zh">中</span> 中文遊戲 <small>Chinese</small></h3>
         <div id="pack-grid-zh" class="pack-grid"><!-- Chinese packs injected --></div>
@@ -51,7 +64,7 @@
         <div id="pack-grid-en" class="pack-grid"><!-- English packs injected --></div>
       </section>
 
-      <button id="open-parent" class="parent-btn" title="Grown-ups only">🔒 Grown-ups</button>
+      <button id="open-parent" class="parent-btn" title="Grown-ups only">🔒 Grown-ups 大人專區</button>
     </div>
   </section>
 
@@ -59,9 +72,12 @@
   <section id="screen-countdown" class="screen">
     <button class="exit-home exit-home--float" type="button" title="Back to home" aria-label="Home">🏠</button>
     <div class="countdown-wrap">
-      <div id="countdown-buddy" class="countdown-buddy hidden"></div>
+      <div class="countdown-cast">
+        <div id="countdown-pip" class="countdown-pip" data-art="pip" data-mood="wave"></div>
+        <div id="countdown-buddy" class="countdown-buddy hidden"></div>
+      </div>
       <div id="countdown-pack" class="countdown-pack"></div>
-      <div id="countdown-number" class="countdown-number">3</div>
+      <div class="countdown-disc"><div id="countdown-number" class="countdown-number">3</div></div>
     </div>
   </section>
 
@@ -70,19 +86,21 @@
     <header class="quiz-top">
       <button class="exit-home" type="button" title="Back to home" aria-label="Home">🏠</button>
       <div class="pill" id="q-progress">1 / 10</div>
-      <div class="timer-wrap">
-        <div id="timer-bar" class="timer-bar"></div>
+      <div id="timer-wrap" class="timer-wrap">
+        <span class="timer-clock" data-art="clock"></span>
+        <div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div>
         <span id="timer-num" class="timer-num">30</span>
       </div>
       <div class="pill score-pill"><span id="q-score">0</span> pts</div>
     </header>
 
     <div class="question-area">
+      <span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>
       <div id="q-streak" class="streak-flag hidden">🔥 <span id="streak-count">0</span> streak!</div>
       <div id="q-emoji" class="q-emoji">❓</div>
       <h2 id="q-text" class="q-text">Question goes here</h2>
       <div class="q-actions">
-        <button id="q-speak" class="speak-btn" title="Read it to me">🔊 Hear it again</button>
+        <button id="q-speak" class="speak-btn" title="Read it to me"><span data-art="speaker"></span> Hear it again</button>
         <button id="q-listen" class="listen-btn hidden" type="button" title="Say your answer">🎤 Say your answer</button>
         <button id="q-echo" class="listen-btn echo-btn hidden" type="button" title="Record yourself saying it">🎙️ Say it too! 跟著唸</button>
       </div>
@@ -93,7 +111,8 @@
 
     <div id="feedback" class="feedback hidden">
       <div id="feedback-buddy" class="feedback-buddy hidden"><span id="fb-buddy-emoji"></span><span id="fb-buddy-mood" class="fb-buddy-mood"></span></div>
-      <div id="feedback-icon" class="feedback-icon">✅</div>
+      <div id="feedback-icon" class="feedback-icon" aria-hidden="true"></div>
+      <div id="feedback-stamp" class="stamp hidden">YES!</div>
       <div class="feedback-main">
         <div id="feedback-text" class="feedback-text">Correct!</div>
         <div id="feedback-points" class="feedback-points">+800</div>
@@ -104,8 +123,12 @@
 
   <!-- ============ RESULTS ============ -->
   <section id="screen-results" class="screen">
+    <div class="rays" aria-hidden="true"></div>
     <div class="results-wrap">
-      <div id="result-buddy" class="result-buddy hidden"></div>
+      <div class="result-cast">
+        <div id="result-pip" class="result-pip" data-art="pip" data-mood="cheer"></div>
+        <div id="result-buddy" class="result-buddy hidden"></div>
+      </div>
       <div id="result-stars" class="result-stars">⭐⭐⭐</div>
       <h1 id="result-title" class="result-title">Awesome!</h1>
       <p id="result-line" class="result-line">You got 8 / 10 right</p>
@@ -227,10 +250,38 @@
   <!-- ============ LEVEL PICKER (modal, shared by every game) ============ -->
   <div id="level-modal" class="modal hidden">
     <div class="modal-card">
-      <button class="modal-close" data-close="level-modal">✕</button>
+      <button class="modal-close" data-close="level-modal" aria-label="Close">✕</button>
+      <div class="modal-pip" data-art="pip" data-mood="think"></div>
       <h2 id="level-title">🐉 Character Quest</h2>
       <p id="level-desc">Pick a level</p>
       <div id="level-buttons" class="level-buttons"></div>
+    </div>
+  </div>
+
+  <!-- ============ LEAVE? (asked before quitting a game halfway) ============ -->
+  <div id="leave-modal" class="modal hidden">
+    <div class="modal-card leave-card">
+      <div class="modal-pip" data-art="pip" data-mood="oops"></div>
+      <h2>Stop playing?</h2>
+      <p>不玩了嗎？這一局的分數不會留下來喔</p>
+      <div class="leave-buttons">
+        <button id="leave-stay" class="big-btn green">▶ Keep playing 繼續玩</button>
+        <button id="leave-go" class="big-btn ghost">🏠 Go home 回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card settings-card">
+      <button class="modal-close" data-close="settings-modal" aria-label="Close">✕</button>
+      <h2>Settings 設定</h2>
+      <label class="tg"><span class="tg-text"><b>🗣️ Read aloud</b><small>Pip 念題目和選項</small></span>
+        <input id="set-voice" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
+      <label class="tg"><span class="tg-text"><b>🔔 Sounds</b><small>按鈕、答對、倒數的音效</small></span>
+        <input id="set-sfx" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
+      <label class="tg"><span class="tg-text"><b>⏱️ Timer</b><small>關掉就慢慢想，不計時（答對固定得分）</small></span>
+        <input id="set-timer" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
     </div>
   </div>
 
@@ -252,7 +303,7 @@
   <!-- ============ PARENT GATE (modal) ============ -->
   <div id="gate-modal" class="modal hidden">
     <div class="modal-card">
-      <button class="modal-close" data-close="gate-modal">✕</button>
+      <button class="modal-close" data-close="gate-modal" aria-label="Close">✕</button>
       <h2>🔒 大人專區</h2>
       <p>請回答以下問題以進入出題後台：</p>
       <p class="gate-question" id="gate-question">7 × 8 = ?</p>
@@ -288,6 +339,13 @@
           <button id="unlock-all" class="ghost-btn">🔓 全部解鎖</button>
           <button id="lock-all" class="ghost-btn">🔒 全部重新鎖上（鑰匙歸零）</button>
           <p class="hint">新的小遊戲一開始是鎖住的。任何遊戲拿到 ⭐⭐ 以上就得到一把鑰匙，一天最多兩把；鑰匙用來解鎖小朋友自己選的遊戲。</p>
+        </div>
+
+        <div class="card">
+          <h3>🩺 問題紀錄</h3>
+          <div id="err-log" class="err-log"></div>
+          <button id="err-clear" class="ghost-btn">清除紀錄</button>
+          <p class="hint">遊戲出錯時會自動記在這裡。遇到怪怪的狀況，可以截圖這一塊給開發者看。</p>
         </div>
 
         <div class="card">
@@ -371,27 +429,29 @@
     </div>
   </section>
 
-  <script src="js/zh-data.js?v=20260905b"></script>
-  <script src="js/seed.js?v=20260905b"></script>
-  <script src="js/store.js?v=20260905b"></script>
-  <script src="js/audio.js?v=20260905b"></script>
-  <script src="js/voice.js?v=20260905b"></script>
-  <script src="js/confetti.js?v=20260905b"></script>
-  <script src="js/results.js?v=20260905b"></script>
-  <script src="js/game.js?v=20260905b"></script>
-  <script src="js/write.js?v=20260905b"></script>
-  <script src="js/mini.js?v=20260905b"></script>
-  <script src="js/build.js?v=20260905b"></script>
-  <script src="js/whack.js?v=20260905b"></script>
-  <script src="js/match.js?v=20260905b"></script>
-  <script src="js/bingo.js?v=20260905b"></script>
-  <script src="js/order.js?v=20260905b"></script>
-  <script src="js/morph.js?v=20260905b"></script>
-  <script src="js/flash.js?v=20260905b"></script>
-  <script src="js/hunt.js?v=20260905b"></script>
-  <script src="js/garden.js?v=20260905b"></script>
-  <script src="js/prizes.js?v=20260905b"></script>
-  <script src="js/editor.js?v=20260905b"></script>
-  <script src="js/main.js?v=20260905b"></script>
+  <script src="js/zh-data.js?v=20261213"></script>
+  <script src="js/seed.js?v=20261213"></script>
+  <script src="js/store.js?v=20261213"></script>
+  <script src="js/art.js?v=20261213"></script>
+  <script src="js/voice-clips.js?v=20261213"></script>
+  <script src="js/audio.js?v=20261213"></script>
+  <script src="js/voice.js?v=20261213"></script>
+  <script src="js/confetti.js?v=20261213"></script>
+  <script src="js/results.js?v=20261213"></script>
+  <script src="js/game.js?v=20261213"></script>
+  <script src="js/write.js?v=20261213"></script>
+  <script src="js/mini.js?v=20261213"></script>
+  <script src="js/build.js?v=20261213"></script>
+  <script src="js/whack.js?v=20261213"></script>
+  <script src="js/match.js?v=20261213"></script>
+  <script src="js/bingo.js?v=20261213"></script>
+  <script src="js/order.js?v=20261213"></script>
+  <script src="js/morph.js?v=20261213"></script>
+  <script src="js/flash.js?v=20261213"></script>
+  <script src="js/hunt.js?v=20261213"></script>
+  <script src="js/garden.js?v=20261213"></script>
+  <script src="js/prizes.js?v=20261213"></script>
+  <script src="js/editor.js?v=20261213"></script>
+  <script src="js/main.js?v=20261213"></script>
 </body>
 </html>

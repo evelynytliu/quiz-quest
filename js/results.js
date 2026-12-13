@@ -11,6 +11,7 @@ window.Results = (function () {
     coins: document.getElementById('result-coins'),
     quests: document.getElementById('result-quests'),
     buddy: document.getElementById('result-buddy'),
+    pip: document.getElementById('result-pip'),
     prizes: document.getElementById('go-prizes'),
     key: document.getElementById('result-key')
   };
@@ -27,12 +28,16 @@ window.Results = (function () {
     let stars = 1;
     if (ratio >= 0.9) stars = 3; else if (ratio >= 0.6) stars = 2;
     if (opts.stars) stars = opts.stars;
-    el.stars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    el.stars.innerHTML = [0, 1, 2].map(i => '<span class="rs">' + ART.star(i < stars) + '</span>').join('');
+    // stars land one by one, each with a little ding
+    for (let i = 0; i < stars; i++) setTimeout(() => Sfx.fx('sparkle'), 300 + i * 250);
+    if (el.pip) setPip(el.pip, stars === 3 ? 'cheer' : stars === 2 ? 'happy' : 'wave');
 
-    const titles = stars === 3 ? ['Quiz Champion! 🏆', 'Incredible! 🤩', 'Perfect Brain! 🧠']
-      : stars === 2 ? ['Great job! 🎉', 'Well done! 👏', 'So good! 🌟']
-      : ['Good try! 💪', 'Keep practising! 🚀', 'Nice effort! 😊'];
-    el.title.textContent = titles[Math.floor(Math.random() * titles.length)];
+    const titles = stars === 3 ? ['Quiz Champion!', 'Incredible!', 'Perfect brain!']
+      : stars === 2 ? ['Great job!', 'Well done!', 'So good!']
+      : ['Good try!', 'Keep practising!', 'Nice effort!'];
+    const title = titles[Math.floor(Math.random() * titles.length)];
+    el.title.textContent = title + (stars === 3 ? ' 🏆' : stars === 2 ? ' 🎉' : ' 💪');
     const who = Store.getCurrentPlayer();
     el.line.textContent = opts.line
       || `${who ? who + ', you' : 'You'} got ${correct} / ${total} right`
@@ -80,7 +85,7 @@ window.Results = (function () {
         el.key.textContent = '🔑 You earned a key! Unlock a new game 得到一把鑰匙，可以開新遊戲！'
           + (left > 1 ? ' (' + left + ' games waiting)' : '');
         setTimeout(() => { Sfx.coin(); Confetti.emojiBurst(['🔑', '✨'], 12); }, 900);
-        setTimeout(() => Sfx.speak('You earned a key! Go unlock a new game!'), 1500);
+
       }
     }
 
@@ -90,6 +95,13 @@ window.Results = (function () {
 
     showScreen('results');
     Sfx.fanfare();
+    // Pip reads the result: "Great job! You got 8 out of 10!" (+ the key news)
+    const said = [{ text: title, lang: 'en' }, { gap: 200 }];
+    if (opts.line) said.push({ text: String(opts.line).replace(/[^\x00-\x7f]+/g, ' ').trim(), lang: 'en' });
+    else said.push({ text: 'You got', lang: 'en' }, { text: String(correct), lang: 'en' }, { text: 'out of', lang: 'en' }, { text: String(total), lang: 'en' });
+    if (isBest && opts.score) said.push({ gap: 250 }, { text: 'New high score!', lang: 'en' });
+    if (gotKey) said.push({ gap: 300 }, { text: 'You earned a key! Go unlock a new game!', lang: 'en' });
+    setTimeout(() => { if (document.getElementById('screen-results').classList.contains('active')) Sfx.sayChain(said); }, 900);
     if (stars >= 2) { Confetti.rain(120); setTimeout(() => Confetti.rain(80), 600); }
     if (stars === 3) Confetti.emojiBurst(['⭐', '🌟'], 16);
   }

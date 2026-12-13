@@ -915,6 +915,32 @@ window.Store = (function () {
     return false;
   }
 
+  /* ---------- settings (read aloud / sounds / timer) ---------- */
+  const SETTINGS_KEY = 'milesQuiz.settings.v1';
+  const SETTINGS_DEFAULT = { voice: true, sfx: true, timer: true };
+  function getSettings() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) {}
+    return Object.assign({}, SETTINGS_DEFAULT, s || {});
+  }
+  function setSetting(k, v) {
+    const s = getSettings(); s[k] = v;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+
+  /* ---------- problem log: errors the grown-ups can screenshot ---------- */
+  const ERR_KEY = 'milesQuiz.errors.v1';
+  function getErrors() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]') || []; } catch (e) { return []; } }
+  function logError(msg) {
+    const list = getErrors();
+    const line = String(msg || '').slice(0, 300);
+    if (list.length && list[0].m === line) { list[0].n = (list[0].n || 1) + 1; list[0].t = Date.now(); }
+    else list.unshift({ t: Date.now(), m: line, n: 1 });
+    try { localStorage.setItem(ERR_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) {}
+  }
+  function clearErrors() { try { localStorage.removeItem(ERR_KEY); } catch (e) {} }
+
   return {
     load, save, getPacks, getPack, questionsFor, allQuestions, countFor,
     upsertQuestion, deleteQuestion, addPack, deletePack,
@@ -929,6 +955,7 @@ window.Store = (function () {
     getWriteStars, setWriteStars, getWriteName, setWriteName,
     logRound, logWrite, getActivity, getActivityFor, getPlayStreak,
     getQuests, bumpQuest,
-    isLocked, lockedGames, getKeys, keysLeftToday, earnKey, unlockGame, unlockAll, lockAll, KEYS_PER_DAY
+    isLocked, lockedGames, getKeys, keysLeftToday, earnKey, unlockGame, unlockAll, lockAll, KEYS_PER_DAY,
+    getSettings, setSetting, getErrors, logError, clearErrors
   };
 })();

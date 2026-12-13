@@ -1,73 +1,79 @@
-/* Synthesized sound effects (Web Audio API) + speech (Web Speech API).
-   No external audio files needed, so it works offline / from a local file. */
-window.Sfx = (function () {
-  let ctx = null;
-  let muted = false;
+/* Sound effects (Web Audio, synthesised live — no files, works offline) and
+   read-aloud (recorded clips first, the browser voice as a fallback).
 
+   Read-aloud runs through ONE queue: every speak* call cancels what is being
+   said and starts a new chain of lines. Each line plays its recording when
+   js/voice-clips.js lists one (English lines are keyed by their text, Chinese
+   lines by "zh:" + text — see voice/語音錄製規劃.md), otherwise the device
+   voice reads it. Lessons carried over from Question Islands:
+     - every line has a safety timeout, because onend is not always fired
+     - audio is unlocked on the first tap (iPad Safari stays silent otherwise)
+     - speech is reset when the app goes to the background and comes back
+   The public API is unchanged, so every game keeps calling Sfx.* as before. */
+window.Sfx = (function () {
+  let ctx = null, out = null;
+  let muted = false;                         // everything off (legacy switch)
+  let sfxOn = true, voiceOn = true;          // the two switches in Settings
+
+  /* ================= effects ================= */
   function ac() {
-    if (!ctx) {
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch (e) { ctx = null; }
-    }
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { ctx = new AC(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination); }
+    catch (e) { ctx = null; }
     return ctx;
   }
+  function tone(f, d, { type = 'sine', v = .15, at = 0, to = null } = {}) {
+    const c = ac(); if (!c) return; const t = c.currentTime + at;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05);
+  }
+  function noise(d, { v = .2, at = 0, f = 800, q = 1, type = 'lowpass' } = {}) {
+    const c = ac(); if (!c) return; const t = c.currentTime + at;
+    const b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(); s.buffer = b;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t);
+  }
+  const FX = {
+    tap: () => tone(720, .07, { type: 'triangle', v: .08 }),
+    pop: () => { tone(480, .14, { v: .14, to: 980 }); },
+    coin: () => { tone(988, .08, { type: 'square', v: .07 }); tone(1319, .26, { type: 'square', v: .07, at: .08 }); },
+    stamp: () => { noise(.16, { v: .5, f: 380 }); tone(120, .2, { v: .28, to: 55 }); },
+    // right answer: bright little arpeggio with a sparkle on top
+    correct: () => {
+      [523, 659, 784].forEach((f, i) => tone(f, .22, { type: 'triangle', v: .12, at: i * .07 }));
+      [1568, 2093].forEach((f, i) => tone(f, .3, { v: .04, at: .22 + i * .06 }));
+    },
+    // wrong answer: one soft, low "boop" — never a harsh buzzer
+    wrong: () => tone(330, .3, { type: 'triangle', v: .09, to: 200 }),
+    tick: () => tone(1500, .03, { type: 'square', v: .025 }),
+    beep: () => tone(660, .16, { type: 'triangle', v: .14 }),
+    go: () => { tone(784, .12, { type: 'triangle', v: .14 }); tone(1047, .35, { type: 'triangle', v: .14, at: .1 }); },
+    whoosh: () => noise(.45, { v: .12, f: 1200, type: 'bandpass', q: .7 }),
+    sparkle: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .32, { v: .05, at: i * .06 })),
+    fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? .7 : .17, { type: 'triangle', v: .11, at: i * .11 }))
+  };
+  function fx(name) { if (muted || !sfxOn || !ac()) return; try { FX[name] && FX[name](); } catch (e) {} }
 
-  function tone(freq, start, dur, type, gain) {
-    const c = ac(); if (!c || muted) return;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, c.currentTime + start);
-    g.gain.setValueAtTime(0.0001, c.currentTime + start);
-    g.gain.exponentialRampToValueAtTime(gain || 0.25, c.currentTime + start + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(c.currentTime + start);
-    o.stop(c.currentTime + start + dur + 0.02);
-  }
-
-  function correct() {
-    tone(523, 0, 0.12, 'triangle', 0.3);   // C5
-    tone(659, 0.10, 0.12, 'triangle', 0.3); // E5
-    tone(784, 0.20, 0.20, 'triangle', 0.3); // G5
-  }
-  function wrong() {
-    tone(200, 0, 0.25, 'sawtooth', 0.2);
-    tone(150, 0.12, 0.30, 'sawtooth', 0.2);
-  }
-  function tick() { tone(880, 0, 0.05, 'square', 0.08); }
-  function beep() { tone(660, 0, 0.18, 'square', 0.2); }
-  function go() { tone(990, 0, 0.35, 'triangle', 0.28); }
-  function fanfare() {
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.25, 'triangle', 0.3));
-  }
-  function tap() { tone(440, 0, 0.04, 'sine', 0.12); }
-  function coin() {
-    tone(988, 0, 0.08, 'square', 0.22);     // B5
-    tone(1319, 0.08, 0.22, 'square', 0.22); // E6 — classic coin ding
-  }
-  function pop() {
-    tone(330, 0, 0.05, 'square', 0.22);
-    tone(660, 0.05, 0.1, 'sine', 0.18);
-  }
-
-  /* ---------- speech ---------- */
-  let voice = null;
-  let zhVoice = null;
+  /* ================= voices ================= */
+  const hasTTS = 'speechSynthesis' in window;
+  let voice = null, zhVoice = null;
   function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
+    if (!hasTTS) return;
     const voices = speechSynthesis.getVoices();
-    // prefer a clear English voice, ideally a child/female friendly one
-    voice = voices.find(v => /en(-|_)?US/i.test(v.lang) && /female|samantha|zira|google us english/i.test(v.name))
-         || voices.find(v => /^en/i.test(v.lang))
-         || voices[0] || null;
-    // a Mandarin voice for reading Chinese aloud — devices often carry several
-    // and the first match is usually the most robotic one, so rank them:
-    // Taiwanese Mandarin first, then the natural-sounding voices (downloaded
-    // "enhanced/premium" voices, Siri, Chrome's Google voice), robots last.
-    // Cantonese is NOT Mandarin: its codes (yue-Hant-HK, zh-HK) must never
-    // win, however fancy the voice — anchor the lang tests so "Hant" inside
-    // yue-Hant-HK can't score as Taiwanese.
+    const en = voices.filter(v => /^en/i.test(v.lang));
+    // natural / neural voices first, then the familiar good ones, then any English voice
+    voice = en.find(v => /natural|neural/i.test(v.name) && /en[-_]US/i.test(v.lang) && /aria|jenny|ava|emma|michelle/i.test(v.name))
+      || en.find(v => /natural|neural/i.test(v.name) && /en[-_](US|GB)/i.test(v.lang))
+      || en.find(v => /samantha|google us english|zira/i.test(v.name))
+      || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null;
+    // Mandarin: Taiwanese first, natural-sounding voices next, robots last.
+    // Cantonese (yue-Hant-HK, zh-HK) is NOT Mandarin and must never win.
     const zhAll = voices.filter(v => /^(zh|yue|cmn)/i.test(v.lang) || /中文|國語|普通话|台灣|臺灣/i.test(v.name));
     const zhScore = v => {
       const lang = String(v.lang || ''), name = String(v.name || '');
@@ -83,142 +89,222 @@ window.Sfx = (function () {
       return s;
     };
     zhVoice = zhAll.sort((a, b) => zhScore(b) - zhScore(a))[0] || null;
-    // if the best on offer is still Cantonese, use no voice at all: utterZh
-    // falls back to lang "zh-TW" and the device engine picks its own default
-    // Mandarin voice instead (Android often has one it doesn't list)
+    // still Cantonese at best? use no voice: lang "zh-TW" lets the engine pick its own Mandarin
     if (zhVoice && zhScore(zhVoice) < 0) zhVoice = null;
   }
-  if ('speechSynthesis' in window) {
-    pickVoice();
-    speechSynthesis.onvoiceschanged = pickVoice;
-  }
+  if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
-  // is a Mandarin/Chinese voice available on this device?
   function zhAvailable() {
     if (zhVoice) return true;
     try { return (speechSynthesis.getVoices() || []).some(v => /^(zh|yue|cmn)/i.test(v.lang)); }
     catch (e) { return false; }
   }
+  function zhVoiceInfo() { return zhVoice ? zhVoice.name + ' [' + zhVoice.lang + ']' : ''; }
 
-  function utter(text, rate) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = rate || 0.85; u.pitch = 1.12; u.volume = 1;
-    if (voice) u.voice = voice;
-    return u;
-  }
-  function utterZh(text, rate) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = (zhVoice && zhVoice.lang) || 'zh-TW';
-    u.rate = rate || 0.75; u.pitch = 1.05; u.volume = 1;   // a touch slower & clearer
-    if (zhVoice) u.voice = zhVoice;
-    return u;
-  }
-
-  // onState(isSpeaking) fires when this single utterance starts / ends, so the
-  // caller can highlight the matching button while it's being read.
-  function speak(text, onState) {
-    if (!('speechSynthesis' in window) || muted) return;
-    speechSynthesis.cancel();
-    const u = utter(text);
-    if (typeof onState === 'function') {
-      u.onstart = () => onState(true);
-      u.onend = () => onState(false);
-    }
-    speechSynthesis.speak(u);
-  }
-
-  // How fast this device's Mandarin voice actually talks, learned by timing
-  // real utterances (ms per character). Drives the karaoke highlight pace on
-  // devices that don't report live speech progress.
+  // How fast this device's Mandarin voice talks (ms per character), learned
+  // from real utterances; paces the karaoke highlight where the browser
+  // doesn't report live speech progress.
   let zhCharMs = 0;
   function noteZhTiming(chars, ms) {
-    if (chars < 3) return;                       // single words are all overhead
+    if (chars < 3) return;
     const per = ms / chars;
-    if (per < 120 || per > 1200) return;         // cancelled or bogus sample
+    if (per < 120 || per > 1200) return;
     zhCharMs = zhCharMs ? zhCharMs * 0.5 + per * 0.5 : per;
   }
   function zhPace() { return zhCharMs ? Math.min(800, Math.max(180, Math.round(zhCharMs))) : 480; }
 
-  // Speak a Chinese word/character/sentence in Mandarin.
-  // onState(isSpeaking) fires at start/end; onBoundary(charIndex) fires as the
-  // voice reaches each word, where the browser supports boundary events.
-  function speakZh(text, onState, onBoundary) {
-    if (!('speechSynthesis' in window) || muted) return;
-    speechSynthesis.cancel();
-    const u = utterZh(text);
-    let t0 = 0;
-    u.onstart = () => { t0 = Date.now(); if (typeof onState === 'function') onState(true); };
-    u.onend = () => {
-      if (t0) noteZhTiming(Array.from(String(text)).length, Date.now() - t0);
-      if (typeof onState === 'function') onState(false);
+  /* ================= the read-aloud queue ================= */
+  const CLIPS = window.VOICE_CLIPS || {};
+  const norm = t => String(t).trim().replace(/\s+/g, ' ');
+  const clipFor = (text, lang) => CLIPS[(lang === 'zh' ? 'zh:' : '') + norm(text)];
+  window.__voiceMiss = new Set();     // lines with no recording yet (handy when planning recordings)
+  const player = new Audio(); player.preload = 'auto';
+
+  let chain = 0;                      // bumped whenever the queue is replaced or stopped
+  let busy = false;
+  let idleWaiters = [];
+
+  function flushIdle() {
+    setTimeout(() => {
+      if (busy) return;
+      const w = idleWaiters; idleWaiters = [];
+      w.forEach(x => { clearTimeout(x.t); try { x.fn(); } catch (e) {} });
+    }, 0);
+  }
+  // run fn once nothing is being read (now, or when the current chain ends,
+  // is stopped, or after maxMs at the latest)
+  function whenIdle(fn, maxMs) {
+    if (!busy) { setTimeout(fn, 0); return; }
+    const x = { fn };
+    x.t = setTimeout(() => { idleWaiters = idleWaiters.filter(y => y !== x); fn(); }, maxMs || 15000);
+    idleWaiters.push(x);
+  }
+
+  function stopSpeak() {
+    chain++;
+    busy = false;
+    player.onended = player.onerror = null;
+    try { player.pause(); } catch (e) {}
+    if (hasTTS) { try { speechSynthesis.cancel(); } catch (e) {} }
+    flushIdle();
+  }
+
+  /* one line: { text, lang: 'en' | 'zh', rate, onStart, onEnd, onBoundary }
+     or a pause: { gap: ms } */
+  function sayOne(it, id, done) {
+    let finished = false, t0 = 0;
+    const fin = () => {
+      if (finished) return; finished = true; clearTimeout(safety);
+      if (it.lang === 'zh' && t0) noteZhTiming(Array.from(String(it.text)).length, Date.now() - t0);
+      if (id === chain && it.onEnd) { try { it.onEnd(); } catch (e) {} }
+      done();
     };
-    if (typeof onBoundary === 'function') {
-      u.onboundary = (e) => { if (e && typeof e.charIndex === 'number') onBoundary(e.charIndex); };
+    const begin = () => { t0 = Date.now(); if (id === chain && it.onStart) { try { it.onStart(); } catch (e) {} } };
+    const len = String(it.text).length;
+    const safety = setTimeout(fin, it.lang === 'zh' ? 3000 + len * 700 : 4000 + len * 130);
+
+    const src = clipFor(it.text, it.lang);
+    const tts = () => {
+      if (!hasTTS) { fin(); return; }
+      const u = new SpeechSynthesisUtterance(String(it.text));
+      if (it.lang === 'zh') {
+        u.lang = (zhVoice && zhVoice.lang) || 'zh-TW';
+        u.rate = it.rate || .75; u.pitch = 1.05; if (zhVoice) u.voice = zhVoice;
+      } else {
+        u.lang = 'en-US'; u.rate = it.rate || .85; u.pitch = 1.1; if (voice) u.voice = voice;
+      }
+      u.volume = it.silent ? 0 : 1;
+      u.onstart = begin; u.onend = fin; u.onerror = fin;
+      if (it.onBoundary) u.onboundary = e => {
+        if (id === chain && e && typeof e.charIndex === 'number') { try { it.onBoundary(e.charIndex); } catch (er) {} }
+      };
+      try { speechSynthesis.speak(u); } catch (e) { fin(); }
+    };
+    if (src) {
+      let fellBack = false;
+      const fall = () => { if (fellBack || finished || id !== chain) return; fellBack = true; tts(); };
+      player.onended = () => { if (id === chain) fin(); };
+      player.onerror = fall;
+      player.onplaying = begin;
+      player.src = src;
+      const p = player.play();
+      if (p && p.catch) p.catch(e => { if (!e || e.name !== 'AbortError') fall(); });
+      return;
     }
-    speechSynthesis.speak(u);
+    if (!it.silent) window.__voiceMiss.add((it.lang === 'zh' ? 'zh:' : '') + norm(it.text));
+    tts();
   }
 
-  // Say a Chinese word in Mandarin, then its English meaning ("魚 ... fish!").
-  // Used after answering a character question to reinforce the word.
+  // replace whatever is being read with this chain of lines
+  function play(items, onDone) {
+    stopSpeak();
+    const list = (items || []).filter(it => it && (it.gap || (it.text != null && String(it.text).trim() !== '')));
+    if (muted || !voiceOn || !list.length || (!hasTTS && !list.some(it => it.text && clipFor(it.text, it.lang)))) {
+      list.forEach(it => { if (it.onEnd) try { it.onEnd(); } catch (e) {} });
+      if (onDone) setTimeout(onDone, 0);
+      flushIdle();
+      return;
+    }
+    const id = chain;
+    busy = true;
+    const step = i => {
+      if (id !== chain) return;
+      if (i >= list.length) { busy = false; if (onDone) try { onDone(); } catch (e) {} flushIdle(); return; }
+      const it = list[i];
+      if (it.gap) { setTimeout(() => step(i + 1), it.gap); return; }
+      sayOne(it, id, () => step(i + 1));
+    };
+    step(0);
+  }
+
+  // onState(isSpeaking) fires when the line starts and ends
+  const stateHooks = onState => typeof onState === 'function'
+    ? { onStart: () => onState(true), onEnd: () => onState(false) } : {};
+
+  function speak(text, onState) {
+    play([Object.assign({ text, lang: 'en' }, stateHooks(onState))]);
+  }
+
+  // Mandarin; onBoundary(charIndex) follows live speech progress where supported
+  function speakZh(text, onState, onBoundary) {
+    play([Object.assign({ text, lang: 'zh', onBoundary: typeof onBoundary === 'function' ? onBoundary : null }, stateHooks(onState))]);
+  }
+
+  // "魚 … fish!" — the Chinese word, then its English meaning
   function speakZhEn(zhText, enText, onState) {
-    if (!('speechSynthesis' in window) || muted) return;
-    speechSynthesis.cancel();
-    const u = utterZh(zhText);
-    if (typeof onState === 'function') {
-      u.onstart = () => onState(true);
-      u.onend = () => onState(false);
-    }
-    speechSynthesis.speak(u);
-    if (enText) speechSynthesis.speak(utter(String(enText), 0.85));
+    const items = [Object.assign({ text: zhText, lang: 'zh' }, stateHooks(onState))];
+    if (enText) items.push({ gap: 150 }, { text: String(enText), lang: 'en' });
+    play(items);
   }
 
-  // Say several Chinese words in turn, each followed by its English meaning
-  // ("木 … tree … 本 … root"). onItem(index, isSpeaking) fires when each
-  // word starts and when its meaning has finished, so the caller can light up
-  // what is being said. A silent beat between items keeps the pairs apart.
+  // several Chinese words in turn, each with its meaning ("木 … tree … 本 … root");
+  // onItem(index, isSpeaking) lights up what is being said
   function speakSeq(items, onItem) {
-    if (!('speechSynthesis' in window) || muted) return;
-    speechSynthesis.cancel();
+    const list = [];
     (items || []).forEach((it, i) => {
-      const u = utterZh(it.zh, 0.7);
-      u.onstart = () => { if (typeof onItem === 'function') onItem(i, true); };
-      const last = it.en ? utter(String(it.en), 0.85) : u;
-      last.onend = () => { if (typeof onItem === 'function') onItem(i, false); };
-      speechSynthesis.speak(u);
-      if (it.en) speechSynthesis.speak(last);
-      if (i < items.length - 1) { const gap = utter('.', 0.6); gap.volume = 0; speechSynthesis.speak(gap); }
+      const on = () => { if (typeof onItem === 'function') onItem(i, true); };
+      const off = () => { if (typeof onItem === 'function') onItem(i, false); };
+      list.push({ text: it.zh, lang: 'zh', rate: .7, onStart: on, onEnd: it.en ? null : off });
+      if (it.en) list.push({ gap: 120 }, { text: String(it.en), lang: 'en', onEnd: off });
+      if (i < items.length - 1) list.push({ gap: 450 });
     });
+    play(list);
   }
 
-  // Read the question, then each answer option in order (with a tiny lead-in).
-  // onOption(index, isSpeaking) fires as each option is read, so the caller can
-  // gently enlarge the matching button while the voice is on it.
-  function speakList(question, options, onOption) {
-    if (!('speechSynthesis' in window) || muted) return;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(utter(question, 0.82));
+  // the question, "Is it…", then each option; onOption(index, isSpeaking)
+  // lets the game light up the button being read. onDone: all read.
+  function speakList(question, options, onOption, onDone) {
+    const list = [{ text: question, lang: 'en', rate: .82 }];
     if (options && options.length) {
-      speechSynthesis.speak(utter('Is it ...', 0.85));
+      list.push({ gap: 200 }, { text: 'Is it…', lang: 'en' });
       options.forEach((o, i) => {
-        const u = utter(String(o), 0.85);
-        if (typeof onOption === 'function') {
-          u.onstart = () => onOption(i, true);
-          u.onend = () => onOption(i, false);
-        }
-        speechSynthesis.speak(u);
+        list.push({ text: String(o), lang: 'en', onStart: () => onOption && onOption(i, true), onEnd: () => onOption && onOption(i, false) });
+        list.push({ gap: 220 });
       });
     }
+    play(list, onDone);
   }
 
-  function stopSpeak() { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  // a free-form chain, for callers that need it: [{ text, lang, rate, onStart, onEnd } | { gap }]
+  function sayChain(items, onDone) { play(items, onDone); }
 
-  function resume() { const c = ac(); if (c && c.state === 'suspended') c.resume(); }
-  function setMuted(m) { muted = m; if (m) stopSpeak(); }
+  /* ================= switches & lifecycle ================= */
+  function resume() { const c = ac(); if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} } }
+  function setMuted(m) { muted = !!m; if (m) stopSpeak(); }
+  function configure(s) {
+    s = s || {};
+    if ('sfx' in s) sfxOn = !!s.sfx;
+    if ('voice' in s) { voiceOn = !!s.voice; if (!voiceOn) stopSpeak(); }
+  }
+  function canSpeak() { return voiceOn && !muted && (hasTTS || Object.keys(CLIPS).length > 0); }
+  function speaking() { return busy; }
 
-  // which Mandarin voice won the ranking (empty = engine default via zh-TW)
-  function zhVoiceInfo() { return zhVoice ? zhVoice.name + ' [' + zhVoice.lang + ']' : ''; }
+  // iPad Safari: audio only works after a touch, so unlock everything on the first one
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  function unlock() {
+    resume();
+    try { player.src = SILENT; const p = player.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    if (hasTTS) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+    document.removeEventListener('pointerdown', unlock, true);
+    document.removeEventListener('touchend', unlock, true);
+  }
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('touchend', unlock, true);
+  // back from the background: speech engines often get stuck, so start clean
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopSpeak(); else resume();
+  });
 
-  return { correct, wrong, tick, beep, go, fanfare, tap, coin, pop, speak, speakList,
-    speakZh, speakZhEn, speakSeq, zhAvailable, zhVoiceInfo, zhPace,
-    stopSpeak, resume, setMuted };
+  return {
+    // effects
+    correct: () => fx('correct'), wrong: () => fx('wrong'), tick: () => fx('tick'), beep: () => fx('beep'),
+    go: () => fx('go'), fanfare: () => fx('fanfare'), tap: () => fx('tap'), coin: () => fx('coin'),
+    pop: () => fx('pop'), stamp: () => fx('stamp'), sparkle: () => fx('sparkle'), whoosh: () => fx('whoosh'),
+    fx,
+    // read-aloud
+    speak, speakList, speakZh, speakZhEn, speakSeq, sayChain, stopSpeak, whenIdle, speaking,
+    zhAvailable, zhVoiceInfo, zhPace,
+    // switches
+    resume, setMuted, configure, canSpeak
+  };
 })();
