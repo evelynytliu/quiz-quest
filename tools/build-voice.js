@@ -59,6 +59,8 @@ const FIXED = [
 // Chinese lines Pip says everywhere outside the English games
 const FIXED_ZH = [
   ['zhHost', '嗨！我是皮皮。今天想玩什麼？'], ['zhHost', '嗨！我是皮皮。今天要不要寫三個字？'],
+  // with a player's name: "嗨，" + name (device voice) + one of the asks
+  ['zhHost', '嗨，'], ['zhHost', '今天想玩什麼？'], ['zhHost', '今天要不要寫三個字？'],
   ['zhHost', '好！我念給你聽。'], ['zhHost', '不玩了嗎？'], ['zhHost', '選一個難度'],
   ['zhHost', '你得到一把鑰匙！可以去打開新遊戲囉！'], ['zhHost', '今天的三個字寫完了！送你一把鑰匙！'],
   ['zhHost', '它後來變成哪個字？'], ['zhHost', '這一彈收齊了！新的扭蛋機來了！'], ['zhHost', '這一彈收齊了！你全部都收齊了！'],

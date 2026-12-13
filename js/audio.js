@@ -296,14 +296,53 @@ window.Sfx = (function () {
       }, viaElement);
       return;
     }
-    if (!it.silent) window.__voiceMiss.add((it.lang === 'zh' ? 'zh:' : '') + norm(it.text));
+    if (!it.silent && !it.name) window.__voiceMiss.add((it.lang === 'zh' ? 'zh:' : '') + norm(it.text));
     tts();
+  }
+
+  // A Mandarin line with a player's name in it ("嗨，以澈！今天要不要寫三個字？")
+  // has no recording of its own. Rather than read the whole line in the device
+  // voice, play the recorded pieces around the name and say only the name with
+  // the device voice: "嗨，" · 以澈 · "今天要不要寫三個字？".
+  const LEAD_PUNCT = /^[\s，。！？、,.!?…]+/;
+  function playerNames() {
+    try {
+      return (window.Store && Store.getPlayers ? Store.getPlayers() : [])
+        .map(n => String(n).trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+    } catch (e) { return []; }
+  }
+  function splitNames(it) {
+    if (it.gap || it.lang !== 'zh' || it.text == null || clipFor(it.text, 'zh')) return [it];
+    const text = norm(it.text);
+    const names = playerNames().filter(n => text.includes(n));
+    if (!names.length) return [it];
+    const re = new RegExp('(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')');
+    const out = [];
+    let at = 0;
+    text.split(re).forEach((p, i) => {
+      const from = at; at += p.length;
+      if (!p) return;
+      if (i % 2) { out.push({ text: p, lang: 'zh', name: true, from }); return; }
+      const t = p.replace(LEAD_PUNCT, '');                 // "！今天…" → "今天…"
+      if (t !== p && out.length) out.push({ gap: 150 });
+      if (t) out.push({ text: t, lang: 'zh', from: from + p.length - t.length });
+    });
+    const said = out.filter(x => !x.gap);
+    if (!said.length) return [it];
+    said.forEach(x => {
+      x.rate = it.rate;
+      if (it.onBoundary) { const off = x.from; x.onBoundary = (k, l) => it.onBoundary(off + k, l); }
+    });
+    said[0].onStart = it.onStart;
+    said[said.length - 1].onEnd = it.onEnd;
+    return out;
   }
 
   // replace whatever is being read with this chain of lines
   function play(items, onDone) {
     stopSpeak();
-    const list = (items || []).filter(it => it && (it.gap || (it.text != null && String(it.text).trim() !== '')));
+    const list = [].concat(...(items || []).filter(it => it && (it.gap || (it.text != null && String(it.text).trim() !== '')))
+      .map(splitNames));
     if (muted || !voiceOn || !list.length || (!hasTTS && !list.some(it => it.text && clipFor(it.text, it.lang)))) {
       list.forEach(it => { if (it.onEnd) try { it.onEnd(); } catch (e) {} });
       if (onDone) setTimeout(onDone, 0);

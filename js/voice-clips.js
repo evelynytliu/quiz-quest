@@ -3,6 +3,9 @@
 window.VOICE_CLIPS = Object.assign(window.VOICE_CLIPS || {}, {
 "zh:嗨！我是皮皮。今天想玩什麼？": "voice/clips/4b9aecb69fc4.mp3",
 "zh:嗨！我是皮皮。今天要不要寫三個字？": "voice/clips/fd35b7e88d89.mp3",
+"zh:嗨，": "voice/clips/fa5bd82bec34.mp3",
+"zh:今天想玩什麼？": "voice/clips/1a8c9b7d57e0.mp3",
+"zh:今天要不要寫三個字？": "voice/clips/60a3b8261155.mp3",
 "zh:好！我念給你聽。": "voice/clips/baf93ef25b86.mp3",
 "zh:不玩了嗎？": "voice/clips/1c404e690551.mp3",
 "zh:選一個難度": "voice/clips/e6d438c2d531.mp3",
