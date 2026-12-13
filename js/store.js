@@ -624,6 +624,15 @@ window.Store = (function () {
   function setCurrentPlayer(name) {
     try { localStorage.setItem(CURRENT_KEY, name || ''); } catch (e) {}
   }
+  // run fn as if `name` were the current player (the parent area reads and
+  // changes each child's progress this way), then switch back
+  function withPlayer(name, fn) {
+    let saved = null;
+    try { saved = localStorage.getItem(CURRENT_KEY); } catch (e) {}
+    setCurrentPlayer(name);
+    try { return fn(); }
+    finally { try { if (saved == null) localStorage.removeItem(CURRENT_KEY); else localStorage.setItem(CURRENT_KEY, saved); } catch (e) {} }
+  }
   function addPlayer(name) {
     name = String(name || '').trim().slice(0, 14);
     if (!name) return '';
@@ -966,7 +975,7 @@ window.Store = (function () {
     generateTwins, generateOpposites, generateCount, generateGarden, shuffle, shuffleOptions,
     getCharStats, noteChar, noteChars, takeRoundChars, dueChars, charDue, noteGamePlayed, todayStr,
     getBest, setBest, uid,
-    getPlayers, getCurrentPlayer, setCurrentPlayer, addPlayer, removePlayer,
+    getPlayers, getCurrentPlayer, setCurrentPlayer, addPlayer, removePlayer, withPlayer,
     getCoins, addCoins, getStickers, addSticker, getBuddy, setBuddy,
     getShiny, addShiny, getTickets, getDupes, addDupe, useTicket, seedTickets, DUPES_PER_TICKET,
     getWriteStars, setWriteStars, getWriteName, setWriteName,

@@ -772,6 +772,13 @@ body{
 
 /* ----- parent weekly report ----- */
 .report-player{border-bottom:1px dashed var(--line);padding:8px 0}
+.kid-list{margin-bottom:8px}
+.kid-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}
+.kid-row:last-child{border-bottom:none}
+.kid-info{flex:1;min-width:8em;display:flex;flex-direction:column}
+.kid-info small{color:var(--ink-soft);font-size:.8rem;margin-top:2px}
+.kid-btn{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font-family:var(--font-body);font-weight:700;font-size:.85rem;color:var(--ink)}
+.kid-btn.danger{color:#9a4438}
 .report-player:last-child{border-bottom:none}
 .report-player h4{margin:0 0 6px;font-size:1rem;color:var(--ink)}
 .report-list{list-style:none;margin:0;padding:0;font-size:.9rem;color:var(--ink-soft);font-weight:600}

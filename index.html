@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261213o" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213p" />
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -336,6 +336,13 @@
         </div>
 
         <div class="card">
+          <h3>👨‍👩‍👧 小朋友</h3>
+          <div id="kid-list" class="kid-list"></div>
+          <button id="kid-add" class="ghost-btn">＋ 新增小朋友</button>
+          <p class="hint">每個小朋友的金幣、貼紙、寫字星星、鑰匙和任務都分開記。在首頁上方點名字就能換人玩。登入 Google 後，全家小朋友的進度會一起存到雲端。</p>
+        </div>
+
+        <div class="card">
           <h3>📈 學習週報 <span class="muted">(最近 7 天)</span></h3>
           <div id="report-body" class="report-body"></div>
         </div>
@@ -347,9 +354,7 @@
 
         <div class="card">
           <h3>🔑 遊戲解鎖</h3>
-          <p class="hint" id="unlock-status"></p>
-          <button id="unlock-all" class="ghost-btn">🔓 全部解鎖</button>
-          <button id="lock-all" class="ghost-btn">🔒 全部重新鎖上（鑰匙歸零）</button>
+          <div id="unlock-list" class="kid-list"></div>
           <p class="hint">新的小遊戲一開始是鎖住的。任何遊戲拿到 ⭐⭐ 以上就得到一把鑰匙，一天最多兩把；鑰匙用來解鎖小朋友自己選的遊戲。</p>
         </div>
 
@@ -389,32 +394,32 @@
     </div>
   </section>
 
-  <script src="js/zh-data.js?v=20261213o"></script>
-  <script src="js/seed.js?v=20261213o"></script>
-  <script src="js/store.js?v=20261213o"></script>
-  <script src="js/config.js?v=20261213o"></script>
-  <script src="js/cloud.js?v=20261213o"></script>
-  <script src="js/sync.js?v=20261213o"></script>
-  <script src="js/art.js?v=20261213o"></script>
-  <script src="js/voice-clips.js?v=20261213o"></script>
-  <script src="js/audio.js?v=20261213o"></script>
-  <script src="js/voice.js?v=20261213o"></script>
-  <script src="js/confetti.js?v=20261213o"></script>
-  <script src="js/results.js?v=20261213o"></script>
-  <script src="js/game.js?v=20261213o"></script>
-  <script src="js/write.js?v=20261213o"></script>
-  <script src="js/mini.js?v=20261213o"></script>
-  <script src="js/build.js?v=20261213o"></script>
-  <script src="js/whack.js?v=20261213o"></script>
-  <script src="js/match.js?v=20261213o"></script>
-  <script src="js/bingo.js?v=20261213o"></script>
-  <script src="js/order.js?v=20261213o"></script>
-  <script src="js/morph.js?v=20261213o"></script>
-  <script src="js/flash.js?v=20261213o"></script>
-  <script src="js/hunt.js?v=20261213o"></script>
-  <script src="js/garden.js?v=20261213o"></script>
-  <script src="js/prizes.js?v=20261213o"></script>
-  <script src="js/editor.js?v=20261213o"></script>
-  <script src="js/main.js?v=20261213o"></script>
+  <script src="js/zh-data.js?v=20261213p"></script>
+  <script src="js/seed.js?v=20261213p"></script>
+  <script src="js/store.js?v=20261213p"></script>
+  <script src="js/config.js?v=20261213p"></script>
+  <script src="js/cloud.js?v=20261213p"></script>
+  <script src="js/sync.js?v=20261213p"></script>
+  <script src="js/art.js?v=20261213p"></script>
+  <script src="js/voice-clips.js?v=20261213p"></script>
+  <script src="js/audio.js?v=20261213p"></script>
+  <script src="js/voice.js?v=20261213p"></script>
+  <script src="js/confetti.js?v=20261213p"></script>
+  <script src="js/results.js?v=20261213p"></script>
+  <script src="js/game.js?v=20261213p"></script>
+  <script src="js/write.js?v=20261213p"></script>
+  <script src="js/mini.js?v=20261213p"></script>
+  <script src="js/build.js?v=20261213p"></script>
+  <script src="js/whack.js?v=20261213p"></script>
+  <script src="js/match.js?v=20261213p"></script>
+  <script src="js/bingo.js?v=20261213p"></script>
+  <script src="js/order.js?v=20261213p"></script>
+  <script src="js/morph.js?v=20261213p"></script>
+  <script src="js/flash.js?v=20261213p"></script>
+  <script src="js/hunt.js?v=20261213p"></script>
+  <script src="js/garden.js?v=20261213p"></script>
+  <script src="js/prizes.js?v=20261213p"></script>
+  <script src="js/editor.js?v=20261213p"></script>
+  <script src="js/main.js?v=20261213p"></script>
 </body>
 </html>

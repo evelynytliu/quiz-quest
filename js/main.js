@@ -367,7 +367,7 @@
       const rounds = acts.filter(a => a.kind === 'round');
       const writes = acts.filter(a => a.kind === 'write');
       const zhRounds = rounds.filter(r => { const p = Store.getPack(r.packId); return p && p.lang === 'zh'; });
-      const grown = Object.keys(Store.getCharStats()).length;
+      const grown = Store.withPlayer(name, () => Object.keys(Store.getCharStats()).length);
       const ok = rounds.reduce((s, r) => s + (r.ok || 0), 0);
       const total = rounds.reduce((s, r) => s + (r.total || 0), 0);
       const days = new Set(acts.map(a => a.d)).size;
@@ -457,22 +457,72 @@
   // 雲端帶來別台裝置的進度：重畫看得到的畫面（玩到一半的遊戲不打斷，回首頁時會重畫）
   Sync.onApplied(() => {
     if (current === 'home') { renderPlayers(); renderHome(); }
-    else if (current === 'parent') { renderReport(); renderUnlockStatus(); }
+    else if (current === 'parent') { renderKids(); renderReport(); renderUnlockStatus(); }
   });
 
-  /* ---------- parent: unlock switches ---------- */
-  function renderUnlockStatus() {
-    const el = document.getElementById('unlock-status');
-    if (!el) return;
-    const locked = Store.lockedGames().length;
-    el.textContent = (Store.getCurrentPlayer() || '（未命名玩家）') + '：還有 ' + locked + ' 個遊戲鎖住，手上有 ' + Store.getKeys() + ' 把鑰匙';
+  /* ---------- parent: the children in this family ---------- */
+  const kidLabel = name => name || '（未命名玩家）';
+  function kidRow(name, info, buttons) {
+    const row = document.createElement('div');
+    row.className = 'kid-row';
+    const t = document.createElement('div'); t.className = 'kid-info';
+    const b = document.createElement('b'); b.textContent = kidLabel(name); t.appendChild(b);
+    if (info) { const sm = document.createElement('small'); sm.textContent = info; t.appendChild(sm); }
+    row.appendChild(t);
+    buttons.forEach(([label, cls, fn]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'kid-btn' + (cls ? ' ' + cls : ''); btn.textContent = label;
+      btn.addEventListener('click', fn);
+      row.appendChild(btn);
+    });
+    return row;
   }
-  document.getElementById('unlock-all').addEventListener('click', () => {
-    Store.unlockAll(); renderUnlockStatus();
+  function renderKids() {
+    const el = document.getElementById('kid-list');
+    if (!el) return;
+    el.innerHTML = '';
+    const players = Store.getPlayers();
+    if (!players.length) { el.innerHTML = '<p class="report-empty">還沒有小朋友，按下面的按鈕加上名字。</p>'; return; }
+    players.forEach(name => {
+      const info = Store.withPlayer(name, () => '💰 ' + Store.getCoins() + ' 金幣 · 🎟️ ' + Object.keys(Store.getStickers()).length + ' 種貼紙');
+      el.appendChild(kidRow(name, info, [['移除', 'danger', () => {
+        if (!confirm(`移除「${name}」？這個小朋友的金幣、貼紙、寫字星星和分數都會一起刪掉，不能復原。`)) return;
+        Store.removePlayer(name);
+        renderKids(); renderReport(); renderUnlockStatus(); renderPlayers();
+      }]]));
+    });
+  }
+  function addKid(after) {
+    const name = (prompt('小朋友的名字：') || '').trim();
+    if (!name) return;
+    Store.addPlayer(name);
+    renderPlayers();
+    if (after) after();
+  }
+  document.getElementById('kid-add').addEventListener('click', () => {
+    addKid(() => { renderKids(); renderReport(); renderUnlockStatus(); });
   });
-  document.getElementById('lock-all').addEventListener('click', () => {
-    if (confirm('把全部小遊戲重新鎖上，鑰匙歸零？')) { Store.lockAll(); renderUnlockStatus(); }
-  });
+
+  /* ---------- parent: unlock switches, one row per child ---------- */
+  function renderUnlockStatus() {
+    const el = document.getElementById('unlock-list');
+    if (!el) return;
+    el.innerHTML = '';
+    const players = Store.getPlayers();
+    (players.length ? players : ['']).forEach(name => {
+      const info = Store.withPlayer(name, () => {
+        const locked = Store.lockedGames().length;
+        return (locked ? '還有 ' + locked + ' 個遊戲鎖住' : '全部解鎖了') + ' · 🔑 ' + Store.getKeys() + ' 把鑰匙';
+      });
+      el.appendChild(kidRow(name, info, [
+        ['🔓 全部解鎖', '', () => { Store.withPlayer(name, () => Store.unlockAll()); renderUnlockStatus(); }],
+        ['🔒 重新鎖上', '', () => {
+          if (!confirm(`把「${kidLabel(name)}」的小遊戲全部重新鎖上，鑰匙歸零？`)) return;
+          Store.withPlayer(name, () => Store.lockAll()); renderUnlockStatus();
+        }]
+      ]));
+    });
+  }
 
   function checkGate() {
     const val = parseInt(document.getElementById('gate-answer').value, 10);
@@ -480,6 +530,7 @@
       closeModal('gate-modal');
       if (gateThen) { const fn = gateThen; gateThen = null; fn(); return; }
       Editor.refresh();
+      renderKids();
       renderReport();
       renderErrors();
       renderUnlockStatus();
@@ -615,24 +666,17 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'player-chip' + (name === current ? ' active' : '');
+      // no ✕ here: removing a child (and all their progress) is in 大人專區
       const nm = document.createElement('span'); nm.className = 'pc-name'; nm.textContent = name;
-      const x = document.createElement('span'); x.className = 'pc-x'; x.textContent = '✕'; x.title = '移除';
-      chip.appendChild(nm); chip.appendChild(x);
+      chip.appendChild(nm);
       chip.addEventListener('click', () => { Sfx.tap(); Store.setCurrentPlayer(name); renderPlayers(); renderHome(); });
-      x.addEventListener('click', e => {
-        e.stopPropagation();
-        if (confirm(`移除玩家「${name}」和他的最高分紀錄？`)) { Store.removePlayer(name); renderPlayers(); renderHome(); }
-      });
       list.appendChild(chip);
     });
   }
 
   document.getElementById('add-player').addEventListener('click', () => {
     Sfx.tap();
-    const name = (prompt('小朋友的名字：') || '').trim();
-    if (!name) return;
-    Store.addPlayer(name);
-    renderPlayers(); renderHome();
+    addKid(renderHome);
   });
 
   function escapeHtml(s) {
