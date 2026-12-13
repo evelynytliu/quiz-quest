@@ -64,35 +64,77 @@ window.Sfx = (function () {
   /* ================= voices ================= */
   const hasTTS = 'speechSynthesis' in window;
   let voice = null, zhVoice = null;
+  // The most natural voice the device has is chosen by rank, so it is the
+  // same one every time; a grown-up can pin another one per device.
+  const VOICE_KEY = 'milesQuiz.voice.v1';
+  function pinned() { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }
+  // joke and retro voices that ship with Apple devices, and robotic engines
+  const ODD = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b|eloquence|espeak|novelty/i;
+  function quality(v) {
+    const id = String(v.name || '') + ' ' + String(v.voiceURI || '');
+    let s = 0;
+    if (/natural|neural/i.test(id)) s += 60;                    // Edge online voices
+    if (/premium|高品質/i.test(id)) s += 50;                     // Apple downloaded voices
+    else if (/enhanced|優化|增強|加強/i.test(id)) s += 40;
+    if (/google/i.test(id)) s += 30;                             // Chrome's network voices
+    if (ODD.test(id)) s -= 200;
+    return s;
+  }
+  function zhScore(v) {
+    const lang = String(v.lang || ''), name = String(v.name || '');
+    // Cantonese (yue-Hant-HK, zh-HK) is NOT Mandarin and must never win
+    if (/^yue/i.test(lang) || /(-|_)hk/i.test(lang) || /cantonese|廣東話|粵語|粤语/i.test(name)) return -1000;
+    let s = quality(v);
+    if (/^(zh|cmn)(-|_)(tw|hant)/i.test(lang) || /台灣|臺灣|國語/i.test(name)) s += 100;   // Taiwan Mandarin
+    else if (/^(zh|cmn)(-|_)(cn|hans)/i.test(lang) || /^cmn/i.test(lang)) s += 40;
+    else if (/^zh$/i.test(lang)) s += 30;
+    if (/hsiaochen|曉臻/i.test(name)) s += 12;     // warm and clear
+    else if (/hsiaoyu|曉雨/i.test(name)) s += 8;
+    else if (/mei-?jia|美佳/i.test(name)) s += 10;
+    else if (/yating|雅婷/i.test(name)) s += 6;
+    else if (/hanhan|涵涵/i.test(name)) s += 3;
+    return s;
+  }
+  function enScore(v) {
+    const lang = String(v.lang || ''), name = String(v.name || '');
+    let s = quality(v);
+    if (/^en(-|_)us/i.test(lang)) s += 50; else if (/^en(-|_)(gb|au|ca|ie|nz)/i.test(lang)) s += 25; else s += 10;
+    if (/\b(ava|emma|jenny|aria)\b/i.test(name)) s += 12;
+    else if (/samantha/i.test(name)) s += 10;
+    else if (/\b(zoe|allison|susan|michelle|zira)\b/i.test(name)) s += 8;
+    if (/\bana\b/i.test(name)) s -= 10;              // a child's voice: fun, but harder to understand
+    return s;
+  }
+  function ranked(lang) {
+    if (!hasTTS) return [];
+    const all = speechSynthesis.getVoices() || [];
+    const list = lang === 'zh'
+      ? all.filter(v => /^(zh|yue|cmn)/i.test(v.lang) || /中文|國語|普通话|台灣|臺灣/i.test(v.name))
+      : all.filter(v => /^en/i.test(v.lang));
+    const score = lang === 'zh' ? zhScore : enScore;
+    return list.map(v => ({ v, s: score(v) })).filter(x => x.s > -100)
+      .sort((a, b) => b.s - a.s || a.v.name.localeCompare(b.v.name)).map(x => x.v);
+  }
   function pickVoice() {
     if (!hasTTS) return;
-    const voices = speechSynthesis.getVoices();
-    const en = voices.filter(v => /^en/i.test(v.lang));
-    // natural / neural voices first, then the familiar good ones, then any English voice
-    voice = en.find(v => /natural|neural/i.test(v.name) && /en[-_]US/i.test(v.lang) && /aria|jenny|ava|emma|michelle/i.test(v.name))
-      || en.find(v => /natural|neural/i.test(v.name) && /en[-_](US|GB)/i.test(v.lang))
-      || en.find(v => /samantha|google us english|zira/i.test(v.name))
-      || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null;
-    // Mandarin: Taiwanese first, natural-sounding voices next, robots last.
-    // Cantonese (yue-Hant-HK, zh-HK) is NOT Mandarin and must never win.
-    const zhAll = voices.filter(v => /^(zh|yue|cmn)/i.test(v.lang) || /中文|國語|普通话|台灣|臺灣/i.test(v.name));
-    const zhScore = v => {
-      const lang = String(v.lang || ''), name = String(v.name || '');
-      let s = 0;
-      if (/^yue/i.test(lang) || /(-|_)hk/i.test(lang) || /cantonese|廣東話|粵語|粤语/i.test(name)) s -= 100;
-      if (/^(zh|cmn)(-|_)(tw|hant)/i.test(lang) || /台灣|臺灣|國語/i.test(name)) s += 40;
-      else if (/^(zh|cmn)(-|_)(cn|hans)/i.test(lang) || /^cmn/i.test(lang)) s += 20;
-      else if (/^zh$/i.test(lang)) s += 10;
-      if (/premium|enhanced|natural|neural|siri/i.test(name)) s += 30;
-      if (/google/i.test(name)) s += 25;
-      if (/mei-?jia|美佳|yu-?shu|雅婷|yating|shasha|婷婷|tingting/i.test(name)) s += 12;
-      if (/eloquence|espeak|compact|novelty/i.test(name)) s -= 50;
-      return s;
-    };
-    zhVoice = zhAll.sort((a, b) => zhScore(b) - zhScore(a))[0] || null;
-    // still Cantonese at best? use no voice: lang "zh-TW" lets the engine pick its own Mandarin
-    if (zhVoice && zhScore(zhVoice) < 0) zhVoice = null;
+    const pin = pinned();
+    const zh = ranked('zh'), en = ranked('en');
+    // no Mandarin at all? use no voice: lang "zh-TW" lets the engine pick its own
+    zhVoice = zh.find(v => v.voiceURI === pin.zh) || zh[0] || null;
+    voice = en.find(v => v.voiceURI === pin.en) || en[0] || null;
   }
+  // for the grown-ups area: every usable voice, best first
+  function voiceChoices(lang) {
+    const cur = lang === 'zh' ? zhVoice : voice;
+    return ranked(lang).map((v, i) => ({ uri: v.voiceURI, name: v.name, lang: v.lang, best: i === 0, current: !!cur && cur.voiceURI === v.voiceURI }));
+  }
+  function pinVoice(lang, uri) {
+    const pin = pinned();
+    if (uri) pin[lang] = uri; else delete pin[lang];
+    try { localStorage.setItem(VOICE_KEY, JSON.stringify(pin)); } catch (e) {}
+    pickVoice();
+  }
+  function isPinned(lang) { return !!pinned()[lang]; }
   if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
   function zhAvailable() {
@@ -309,7 +351,7 @@ window.Sfx = (function () {
     fx,
     // read-aloud
     speak, speakList, speakZh, speakZhEn, speakSeq, sayChain, stopSpeak, whenIdle, speaking,
-    zhAvailable, zhVoiceInfo, zhPace,
+    zhAvailable, zhVoiceInfo, zhPace, voiceChoices, pinVoice, isPinned,
     // switches
     resume, setMuted, configure, canSpeak
   };

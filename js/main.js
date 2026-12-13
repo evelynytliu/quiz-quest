@@ -468,6 +468,37 @@
     });
   });
 
+  /* ---------- Pip's voice (grown-ups) ---------- */
+  const VP_SAMPLE = { zh: '嗨！我是皮皮。今天要不要寫三個字？', en: 'Hi! I am Pip. What makes our lights and TV turn on?' };
+  // "Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)" → "HsiaoChen（自然語音）"
+  const shortVoice = n => String(n).replace(/^Microsoft\s+/i, '').replace(/\s+-\s+.*$/, '')
+    .replace(/\s*Online\s*\(Natural\)/i, '（自然語音）').trim();
+  function renderVoicePick() {
+    ['zh', 'en'].forEach(lang => {
+      const sel = document.getElementById('vp-' + lang);
+      if (!sel || document.activeElement === sel) return;
+      const list = Sfx.voiceChoices(lang);
+      const auto = list[0] ? '自動（推薦：' + shortVoice(list[0].name) + '）' : '自動（裝置預設）';
+      sel.innerHTML = '<option value="">' + escapeHtml(auto) + '</option>' +
+        list.map(v => '<option value="' + escapeHtml(v.uri) + '">' + escapeHtml(shortVoice(v.name) + ' · ' + v.lang) + '</option>').join('');
+      const cur = list.find(v => v.current);
+      sel.value = Sfx.isPinned(lang) && cur ? cur.uri : '';
+    });
+  }
+  ['zh', 'en'].forEach(lang => {
+    document.getElementById('vp-' + lang).addEventListener('change', e => {
+      Sfx.pinVoice(lang, e.target.value);
+      renderVoicePick();
+      Sfx.stopSpeak(); lang === 'zh' ? Sfx.speakZh(VP_SAMPLE.zh) : Sfx.speak(VP_SAMPLE.en);
+    });
+  });
+  document.querySelectorAll('.vp-try').forEach(b => b.addEventListener('click', () => {
+    Sfx.resume(); Sfx.stopSpeak();
+    b.dataset.lang === 'zh' ? Sfx.speakZh(VP_SAMPLE.zh) : Sfx.speak(VP_SAMPLE.en);
+  }));
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', renderVoicePick);
+  renderVoicePick();
+
   /* ---------- problem log (grown-ups) ---------- */
   function renderErrors() {
     const box = document.getElementById('err-log');

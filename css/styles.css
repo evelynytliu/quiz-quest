@@ -1771,3 +1771,8 @@ body.en-hint .pack-card .p-name .en-sub{display:block;font-size:.68em;opacity:.7
   .write-cta .wc-text b{font-size:1.35rem;white-space:nowrap}
   .write-cta .wc-prog{font-size:1rem;padding:3px 10px}
 }
+/* grown-ups: Pip's voice picker */
+.vp-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1.5px dashed var(--line)}
+.vp-row label{font-weight:700}
+.vp-row .vp-try{width:auto;flex:none;margin:0;padding:6px 14px}
+.vp-sel{order:3;flex:1 1 100%;width:100%;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:var(--paper2);color:var(--ink)}
