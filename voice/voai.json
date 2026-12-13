@@ -1,0 +1,18 @@
+{
+  "_說明": "tools/voai.js 用的皮皮國語聲音設定。speaker 換人要全部重生（約一萬點）。style 若這位聲音沒有，會自動改用「預設」。",
+  "model": "Neo",
+  "speaker": "郁茹",
+  "default": { "style": "預設", "speed": 1 },
+  "categories": {
+    "zhHost":      { "style": "開心", "speed": 0.95 },
+    "zhPraise":    { "style": "開心" },
+    "zhEncourage": { "style": "預設", "speed": 0.95 },
+    "zhAsk":       { "style": "預設", "speed": 0.95 },
+    "zhSent":      { "style": "預設", "speed": 0.9 },
+    "zhPair":      { "style": "預設", "speed": 0.9 },
+    "zhWord":      { "style": "預設", "speed": 0.9 },
+    "zhChar":      { "style": "預設", "speed": 0.9 },
+    "zhNum":       { "style": "預設" },
+    "zhGlue":      { "style": "預設" }
+  }
+}

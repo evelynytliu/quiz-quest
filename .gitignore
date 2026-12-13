@@ -2,3 +2,6 @@
 .DS_Store
 Thumbs.db
 *.log
+.env
+voice/試聽/
+voice/原始檔/

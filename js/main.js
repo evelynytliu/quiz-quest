@@ -469,7 +469,7 @@
   });
 
   /* ---------- Pip's voice (grown-ups) ---------- */
-  const VP_SAMPLE = { zh: '嗨！我是皮皮。今天要不要寫三個字？', en: 'Hi! I am Pip. What makes our lights and TV turn on?' };
+  const VP_SAMPLE = { zh: '這是裝置內建的聲音，沒有錄音的句子會用它念。', en: 'Hi! I am Pip. What makes our lights and TV turn on?' };
   // "Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)" → "HsiaoChen（自然語音）"
   const shortVoice = n => String(n).replace(/^Microsoft\s+/i, '').replace(/\s+-\s+.*$/, '')
     .replace(/\s*Online\s*\(Natural\)/i, '（自然語音）').trim();

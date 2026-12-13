@@ -203,7 +203,10 @@ function writeManifest() {
   console.log(`voice-clips.js: ${have.length} / ${rows.length} lines have a recording`);
 }
 
-const [cmd, arg] = process.argv.slice(2);
-if (cmd === 'script') writeScript(arg);
-else if (cmd === 'manifest') writeManifest();
-else console.log('usage: node tools/build-voice.js script [backup.json] | manifest');
+module.exports = { collect, fileOf, key, zhWords, ROOT, VOICE, CLIPS, writeManifest };
+if (require.main === module) {
+  const [cmd, arg] = process.argv.slice(2);
+  if (cmd === 'script') writeScript(arg);
+  else if (cmd === 'manifest') writeManifest();
+  else console.log('usage: node tools/build-voice.js script [backup.json] | manifest\n(VoAI generation: node tools/voai.js)');
+}

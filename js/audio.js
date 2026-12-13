@@ -162,6 +162,12 @@ window.Sfx = (function () {
   const clipFor = (text, lang) => CLIPS[(lang === 'zh' ? 'zh:' : '') + norm(text)];
   window.__voiceMiss = new Set();     // lines with no recording yet (handy when planning recordings)
   const player = new Audio(); player.preload = 'auto';
+  const warmed = new Set();
+  const warm = src => {
+    if (warmed.has(src) || typeof fetch !== 'function') return;
+    warmed.add(src);
+    fetch(src).catch(() => warmed.delete(src));
+  };
 
   let chain = 0;                      // bumped whenever the queue is replaced or stopped
   let busy = false;
@@ -224,11 +230,27 @@ window.Sfx = (function () {
       try { speechSynthesis.speak(u); } catch (e) { fin(); }
     };
     if (src) {
-      let fellBack = false;
-      const fall = () => { if (fellBack || finished || id !== chain) return; fellBack = true; tts(); };
-      player.onended = () => { if (id === chain) fin(); };
+      let fellBack = false, follow = 0;
+      const stopFollow = () => { clearInterval(follow); follow = 0; };
+      const fall = () => { stopFollow(); if (fellBack || finished || id !== chain) return; fellBack = true; tts(); };
+      // a recording has no word timings: report progress in proportion to how
+      // much of the clip has played (skipping its short silent head and tail)
+      const startFollow = () => {
+        if (!it.onBoundary || follow) return;
+        const n = Array.from(String(it.text)).length;
+        let last = -1;
+        follow = setInterval(() => {
+          if (id !== chain || finished) { stopFollow(); return; }
+          const d = player.duration;
+          if (!d || !isFinite(d)) return;
+          const f = Math.min(.999, Math.max(0, (player.currentTime - .1) / Math.max(.2, d - .5)));
+          const k = Math.floor(f * n);
+          if (k !== last) { last = k; try { it.onBoundary(k, 1); } catch (e) {} }
+        }, 40);
+      };
+      player.onended = () => { stopFollow(); if (id === chain) fin(); };
       player.onerror = fall;
-      player.onplaying = begin;
+      player.onplaying = () => { begin(); startFollow(); };
       player.src = src;
       const p = player.play();
       if (p && p.catch) p.catch(e => { if (!e || e.name !== 'AbortError') fall(); });
@@ -248,6 +270,9 @@ window.Sfx = (function () {
       flushIdle();
       return;
     }
+    // fetch every recording in this chain up front, so "7 · 加 · 6 · 等於多少？"
+    // doesn't pause to download each piece in turn
+    list.forEach(it => { const s = it.text != null && clipFor(it.text, it.lang); if (s) warm(s); });
     const id = chain;
     busy = true;
     const step = i => {
