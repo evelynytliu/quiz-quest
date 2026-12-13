@@ -838,12 +838,14 @@ body{
 #gate-answer{border:1.5px solid var(--line);border-radius:11px;padding:12px;font-size:1.3rem;text-align:center;width:160px;margin-bottom:12px;font-family:var(--font-body);font-weight:700}
 .gate-error{color:#9a4438;font-weight:800}
 
-/* ---------- PARENT EDITOR ---------- */
+/* ---------- PARENT AREA ---------- */
 .parent-screen{background:var(--bg2)}
 #screen-parent.active{display:block}
 .parent-header{display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:0 auto 16px}
 .parent-header h1{font-family:var(--font-head);font-weight:600;color:var(--c-purple);font-size:1.7rem}
-.parent-body{display:grid;grid-template-columns:300px 1fr;gap:18px;max-width:1100px;margin:0 auto}
+.parent-body{max-width:1100px;margin:0 auto}
+.parent-side{columns:3 320px;column-gap:18px}
+.parent-side .card{break-inside:avoid;display:inline-block;width:100%}
 .card{background:#fdfaf2;border-radius:16px;padding:18px 20px;box-shadow:var(--shadow-sm);margin-bottom:18px;border:1px solid var(--line)}
 .card h3{color:var(--ink);margin-bottom:12px;font-weight:800}
 .hint{font-size:.82rem;color:var(--ink-soft);margin-top:8px;line-height:1.5}
@@ -855,38 +857,6 @@ body{
 .pack-manager .pm-count{font-size:.78rem;color:var(--ink-soft)}
 .pack-manager .pm-del{border:none;background:none;cursor:pointer;color:#9a4438;font-size:1rem}
 
-.q-form label{display:block;font-weight:700;margin-bottom:13px;color:var(--ink);font-size:.95rem}
-.q-form input[type=text],.q-form input[type=number],.q-form textarea,.q-form select{
-  width:100%;margin-top:6px;border:1.5px solid var(--line);border-radius:10px;padding:10px;
-  font-family:var(--font-body);font-size:1rem;font-weight:600;color:var(--ink);background:#fff;
-}
-.q-form input:focus,.q-form textarea:focus,.q-form select:focus{outline:2px solid var(--c-blue);border-color:var(--c-blue)}
-.q-form textarea{resize:vertical}
-.form-sub{font-weight:700;margin:6px 0;color:var(--ink)}
-.opt-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.opt-row input[type=radio]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--c-green)}
-.opt-row .f-opt{flex:1;margin-top:0}
-.inline{display:inline-flex;align-items:center;gap:6px;margin-right:18px;font-weight:700}
-.inline input[type=radio]{width:20px;height:20px;accent-color:var(--c-green)}
-.form-row{display:flex;gap:14px}
-.form-row label{flex:1}
-.form-actions{display:flex;gap:10px;align-items:center;margin-top:6px}
-.form-actions .ghost-btn{width:auto;margin:0}
-
-.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.filter-select{border:1.5px solid var(--line);border-radius:10px;padding:8px;font-family:var(--font-body);font-weight:600;font-size:.95rem}
-.question-list{margin-top:12px}
-.q-item{display:flex;gap:10px;align-items:flex-start;padding:13px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fffdf8}
-.q-item .qi-emoji{font-size:1.5rem}
-.q-item .qi-body{flex:1}
-.q-item .qi-text{font-weight:700;color:var(--ink)}
-.q-item .qi-meta{font-size:.82rem;color:var(--ink-soft);margin-top:3px}
-.q-item .qi-ans{font-size:.85rem;color:var(--c-green);font-weight:800;margin-top:3px}
-.q-item .qi-actions{display:flex;flex-direction:column;gap:6px}
-.q-item .qi-actions button{border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:var(--font-body);font-weight:700;font-size:.85rem}
-.qi-edit{background:#e6eef1;color:var(--c-blue)}
-.qi-del{background:#f5e6e2;color:#9a4438}
-.empty-note{color:var(--ink-soft);text-align:center;padding:20px;font-weight:600}
 
 @media(max-width:760px){
   .parent-body{grid-template-columns:1fr}
@@ -1670,7 +1640,6 @@ h1,h2,h3,h4,b,strong{font-weight:400}
 .parent-header h1{color:var(--ink);font-weight:500}
 .card{background:var(--paper2);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .card h3{font-weight:700}
-.q-form label{font-weight:500}
 .err-log{font-size:.82rem;color:var(--ink-soft);max-height:180px;overflow:auto;margin-bottom:6px}
 .err-log .err-row{padding:6px 0;border-bottom:1px dashed var(--line);word-break:break-word}
 .err-log .err-row b{color:var(--stamp);font-weight:700;margin-right:6px}
