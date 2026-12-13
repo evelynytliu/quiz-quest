@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261213l" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213m" />
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- ============ HOME ============ -->
   <section id="screen-home" class="screen active">
@@ -329,6 +330,11 @@
 
     <div class="parent-body">
       <aside class="parent-side">
+        <div class="card cloud-card">
+          <h3>☁️ 雲端存檔</h3>
+          <div id="cloud-body"></div>
+        </div>
+
         <div class="card">
           <h3>📈 學習週報 <span class="muted">(最近 7 天)</span></h3>
           <div id="report-body" class="report-body"></div>
@@ -377,7 +383,7 @@
             <input id="import-file" type="file" accept="application/json" hidden />
           </label>
           <button id="reset-btn" class="ghost-btn danger">♻️ 還原成預設題庫</button>
-          <p class="hint">題庫存在這台裝置的瀏覽器裡。換裝置或清快取前，記得先「匯出」備份。</p>
+          <p class="hint">孩子的進度登入 Google 後會存到雲端；題庫（包括大人自己出的題目）還是只存在這台裝置的瀏覽器裡。換裝置或清快取前，記得先「匯出」備份題庫。</p>
         </div>
       </aside>
 
@@ -451,29 +457,32 @@
     </div>
   </section>
 
-  <script src="js/zh-data.js?v=20261213l"></script>
-  <script src="js/seed.js?v=20261213l"></script>
-  <script src="js/store.js?v=20261213l"></script>
-  <script src="js/art.js?v=20261213l"></script>
-  <script src="js/voice-clips.js?v=20261213l"></script>
-  <script src="js/audio.js?v=20261213l"></script>
-  <script src="js/voice.js?v=20261213l"></script>
-  <script src="js/confetti.js?v=20261213l"></script>
-  <script src="js/results.js?v=20261213l"></script>
-  <script src="js/game.js?v=20261213l"></script>
-  <script src="js/write.js?v=20261213l"></script>
-  <script src="js/mini.js?v=20261213l"></script>
-  <script src="js/build.js?v=20261213l"></script>
-  <script src="js/whack.js?v=20261213l"></script>
-  <script src="js/match.js?v=20261213l"></script>
-  <script src="js/bingo.js?v=20261213l"></script>
-  <script src="js/order.js?v=20261213l"></script>
-  <script src="js/morph.js?v=20261213l"></script>
-  <script src="js/flash.js?v=20261213l"></script>
-  <script src="js/hunt.js?v=20261213l"></script>
-  <script src="js/garden.js?v=20261213l"></script>
-  <script src="js/prizes.js?v=20261213l"></script>
-  <script src="js/editor.js?v=20261213l"></script>
-  <script src="js/main.js?v=20261213l"></script>
+  <script src="js/zh-data.js?v=20261213m"></script>
+  <script src="js/seed.js?v=20261213m"></script>
+  <script src="js/store.js?v=20261213m"></script>
+  <script src="js/config.js?v=20261213m"></script>
+  <script src="js/cloud.js?v=20261213m"></script>
+  <script src="js/sync.js?v=20261213m"></script>
+  <script src="js/art.js?v=20261213m"></script>
+  <script src="js/voice-clips.js?v=20261213m"></script>
+  <script src="js/audio.js?v=20261213m"></script>
+  <script src="js/voice.js?v=20261213m"></script>
+  <script src="js/confetti.js?v=20261213m"></script>
+  <script src="js/results.js?v=20261213m"></script>
+  <script src="js/game.js?v=20261213m"></script>
+  <script src="js/write.js?v=20261213m"></script>
+  <script src="js/mini.js?v=20261213m"></script>
+  <script src="js/build.js?v=20261213m"></script>
+  <script src="js/whack.js?v=20261213m"></script>
+  <script src="js/match.js?v=20261213m"></script>
+  <script src="js/bingo.js?v=20261213m"></script>
+  <script src="js/order.js?v=20261213m"></script>
+  <script src="js/morph.js?v=20261213m"></script>
+  <script src="js/flash.js?v=20261213m"></script>
+  <script src="js/hunt.js?v=20261213m"></script>
+  <script src="js/garden.js?v=20261213m"></script>
+  <script src="js/prizes.js?v=20261213m"></script>
+  <script src="js/editor.js?v=20261213m"></script>
+  <script src="js/main.js?v=20261213m"></script>
 </body>
 </html>

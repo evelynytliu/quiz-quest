@@ -1776,3 +1776,21 @@ body.en-hint .pack-card .p-name .en-sub{display:block;font-size:.68em;opacity:.7
 .vp-row label{font-weight:700}
 .vp-row .vp-try{width:auto;flex:none;margin:0;padding:6px 14px}
 .vp-sel{order:3;flex:1 1 100%;width:100%;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:var(--paper2);color:var(--ink)}
+/* grown-ups: cloud save (Google sign-in) */
+.cloud-who{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cloud-who img,.cloud-who .cloud-av{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid var(--ink);object-fit:cover;background:var(--paper2);display:grid;place-items:center;font-size:1.4rem}
+.cloud-who b{display:block;font-weight:700}
+.cloud-who small{display:block;color:var(--ink-soft);font-size:.82rem;word-break:break-all}
+.cloud-st{font-size:.9rem;margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+.cloud-st::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:#c9c2b2}
+.cloud-st.ok::before{background:#5aa36a}
+.cloud-st.busy::before{background:#e9c15f}
+.cloud-st.bad::before{background:var(--stamp)}
+.cloud-st.bad{color:var(--stamp)}
+.ghost-btn.g-btn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+.ghost-btn.g-btn svg{width:20px;height:20px;flex:none}
+/* little message that slides up from the bottom */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);max-width:min(92vw,440px);z-index:9999;
+  background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:.98rem;line-height:1.4;text-align:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:transform .3s ease,opacity .3s ease}
+.toast.show{transform:translate(-50%,0);opacity:1}

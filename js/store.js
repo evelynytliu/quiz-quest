@@ -15,6 +15,12 @@ window.Store = (function () {
 
   let data = null;
 
+  // progress changed (coins, stickers, stars, players…): the cloud sync in
+  // js/sync.js listens here so it can save to the cloud a moment later
+  let onChangeFn = null;
+  function setOnChange(fn) { onChangeFn = fn; }
+  function touched() { if (onChangeFn) { try { onChangeFn(); } catch (e) {} } }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function uid() { return 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -606,6 +612,7 @@ window.Store = (function () {
   }
   function savePlayers(list) {
     try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(list)); } catch (e) {}
+    touched();
   }
   function getCurrentPlayer() {
     const players = getPlayers();
@@ -663,6 +670,7 @@ window.Store = (function () {
   }
   function writeJSON(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    touched();
   }
   // coins should still work before any player is added
   function playerKey() { return getCurrentPlayer() || '★'; }
@@ -755,6 +763,8 @@ window.Store = (function () {
   function pushActivity(entry) {
     const all = readJSON(ACT_KEY, {});
     const k = playerKey();
+    // t: when it happened, so the cloud merge can tell two rounds apart
+    entry.t = Date.now();
     all[k] = (all[k] || []).concat([entry]).slice(-ACT_CAP);
     writeJSON(ACT_KEY, all);
   }
@@ -907,7 +917,7 @@ window.Store = (function () {
 
   /* ---------- best scores (per player) ---------- */
   function allBest() { try { return JSON.parse(localStorage.getItem(SCORE_KEY) || '{}'); } catch (e) { return {}; } }
-  function saveBest(all) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(all)); } catch (e) {} }
+  function saveBest(all) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(all)); } catch (e) {} touched(); }
   function getBest(packId) {
     const p = getCurrentPlayer();
     const all = allBest();
@@ -963,6 +973,15 @@ window.Store = (function () {
     logRound, logWrite, getActivity, getActivityFor, getPlayStreak,
     getQuests, bumpQuest,
     isLocked, lockedGames, getKeys, keysLeftToday, earnKey, unlockGame, unlockAll, lockAll, KEYS_PER_DAY,
-    getSettings, setSetting, getErrors, logError, clearErrors
+    getSettings, setSetting, getErrors, logError, clearErrors,
+    setOnChange,
+    // every per-player progress store, each { playerName: value } — what the
+    // cloud sync saves (the question bank and device settings stay local)
+    PROGRESS: {
+      best: SCORE_KEY, coins: COINS_KEY, stickers: STICKERS_KEY, shiny: SHINY_KEY,
+      tickets: TICKET_KEY, buddy: BUDDY_KEY, write: WRITE_KEY, writeName: NAME_KEY,
+      activity: ACT_KEY, quests: QUEST_KEY, chars: CHARS_KEY, unlock: UNLOCK_KEY
+    },
+    PLAYERS_KEY
   };
 })();

@@ -391,6 +391,75 @@
     });
   }
 
+  /* ---------- parent: cloud save (Google sign-in, js/cloud.js + js/sync.js) ---------- */
+  const G_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.4-4 6.8-10 6.8-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.7l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+  let toastTimer = null;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3800);
+  }
+  function syncLine() {
+    const st = Cloud.state;
+    if (st === 'syncing' || st === 'loading') return ['busy', '同步中……'];
+    if (st === 'error' || st === 'notable') return ['bad', Cloud.error];
+    if (Cloud.lastSync) { const d = Cloud.lastSync; return ['ok', `已同步 · ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`]; }
+    return ['ok', '已登入'];
+  }
+  function renderCloud() {
+    const box = document.getElementById('cloud-body');
+    if (!box) return;
+    if (!Cloud.configured) { box.innerHTML = '<p class="hint">這個版本沒有雲端存檔，進度只存在這台裝置。</p>'; return; }
+    if (Cloud.framed) {
+      box.innerHTML = `<p class="hint">這裡是試玩預覽，不能登入。請用正式網址開啟遊戲，就可以用 Google 登入、把進度存到雲端。${Cloud.site ? '<br>' + escapeHtml(Cloud.site) : ''}</p>`;
+      return;
+    }
+    const u = Cloud.user;
+    if (!u) {
+      const err = Cloud.state === 'error' ? `<p class="cloud-st bad">${escapeHtml(Cloud.error)}</p>` : '';
+      const busy = Cloud.state === 'loading';
+      box.innerHTML = `<p>進度目前只存在這台裝置。大人用 Google 登入後，每個孩子的金幣、貼紙、寫字星星、鑰匙都會存到雲端，換 iPhone、iPad、電腦都能接著玩。</p>
+        ${err}<button id="cloud-signin" class="ghost-btn g-btn" type="button"${busy ? ' disabled' : ''}>${G_ICON} ${busy ? '讀取中……' : '用 Google 登入'}</button>
+        <p class="hint">第一次登入時，這台裝置上已經有的進度會全部合併到雲端，不會不見。</p>`;
+      return;
+    }
+    const av = Cloud.avatar();
+    const [cls, line] = syncLine();
+    box.innerHTML = `<div class="cloud-who">${av ? `<img src="${escapeHtml(av)}" alt="" referrerpolicy="no-referrer">` : '<span class="cloud-av">☁️</span>'}
+        <div><b>${escapeHtml(Cloud.name())}</b><small>${escapeHtml(Cloud.email())}</small></div></div>
+      <p class="cloud-st ${cls}">${escapeHtml(line)}</p>
+      <button id="cloud-now" class="ghost-btn" type="button">🔄 立即同步</button>
+      <button id="cloud-signout" class="ghost-btn" type="button">登出</button>
+      <p class="hint">進度會自動存到雲端。在別台裝置用同一個 Google 帳號登入，就會看到一樣的進度。登出後進度還會留在這台裝置。</p>`;
+  }
+  document.getElementById('cloud-body').addEventListener('click', async e => {
+    if (e.target.closest('#cloud-signin')) { Sfx.tap(); e.target.closest('#cloud-signin').disabled = true; Cloud.signIn(); }
+    if (e.target.closest('#cloud-now')) { Sfx.tap(); Sync.run(); }
+    if (e.target.closest('#cloud-signout')) {
+      Sfx.tap();
+      if (!confirm('登出雲端存檔？進度會留在這台裝置，之後再登入會接著同步。')) return;
+      await Sync.run();                       // 登出前把還沒存的存上去
+      await Cloud.signOut();
+      toast('登出了。進度還留在這台裝置。');
+    }
+  });
+  let welcomed = false;
+  Cloud.onChange(ev => {
+    renderCloud();
+    if (ev === 'signin') {
+      const fresh = Cloud.justSignedIn();
+      Sync.run().then(() => {
+        if (fresh && !welcomed && Cloud.state === 'ok') { welcomed = true; toast('登入了！進度已經跟雲端同步。'); }
+        else if (fresh && Cloud.state !== 'ok' && Cloud.error) toast(Cloud.error);
+      });
+    }
+  });
+  // 雲端帶來別台裝置的進度：重畫看得到的畫面（玩到一半的遊戲不打斷，回首頁時會重畫）
+  Sync.onApplied(() => {
+    if (current === 'home') { renderPlayers(); renderHome(); }
+    else if (current === 'parent') { renderReport(); renderUnlockStatus(); }
+  });
+
   /* ---------- parent: unlock switches ---------- */
   function renderUnlockStatus() {
     const el = document.getElementById('unlock-status');
@@ -414,6 +483,7 @@
       renderReport();
       renderErrors();
       renderUnlockStatus();
+      renderCloud();
       showScreen('parent');
     } else {
       document.getElementById('gate-error').classList.remove('hidden');
@@ -579,6 +649,8 @@
   renderPlayers();
   renderHome();
   showScreen('home');
+  renderCloud();
+  Cloud.start();
   // unlock audio on first interaction (browser autoplay policy) — audio.js
   // also unlocks iPad speech on the very first touch
   document.addEventListener('click', () => Sfx.resume(), { once: true });
