@@ -14,6 +14,7 @@ window.Sfx = (function () {
   let ctx = null, out = null;
   let muted = false;                         // everything off (legacy switch)
   let sfxOn = true, voiceOn = true;          // the two switches in Settings
+  let enHint = false;                        // grown-ups area: say the English meaning after Chinese words
 
   /* ================= effects ================= */
   function ac() {
@@ -233,7 +234,7 @@ window.Sfx = (function () {
   // "魚 … fish!" — the Chinese word, then its English meaning
   function speakZhEn(zhText, enText, onState) {
     const items = [Object.assign({ text: zhText, lang: 'zh' }, stateHooks(onState))];
-    if (enText) items.push({ gap: 150 }, { text: String(enText), lang: 'en' });
+    if (enText && enHint) items.push({ gap: 150 }, { text: String(enText), lang: 'en' });
     play(items);
   }
 
@@ -244,8 +245,9 @@ window.Sfx = (function () {
     (items || []).forEach((it, i) => {
       const on = () => { if (typeof onItem === 'function') onItem(i, true); };
       const off = () => { if (typeof onItem === 'function') onItem(i, false); };
-      list.push({ text: it.zh, lang: 'zh', rate: .7, onStart: on, onEnd: it.en ? null : off });
-      if (it.en) list.push({ gap: 120 }, { text: String(it.en), lang: 'en', onEnd: off });
+      const en = enHint && it.en;
+      list.push({ text: it.zh, lang: 'zh', rate: .7, onStart: on, onEnd: en ? null : off });
+      if (en) list.push({ gap: 120 }, { text: String(it.en), lang: 'en', onEnd: off });
       if (i < items.length - 1) list.push({ gap: 450 });
     });
     play(list);
@@ -253,12 +255,15 @@ window.Sfx = (function () {
 
   // the question, "Is it…", then each option; onOption(index, isSpeaking)
   // lets the game light up the button being read. onDone: all read.
-  function speakList(question, options, onOption, onDone) {
-    const list = [{ text: question, lang: 'en', rate: .82 }];
+  function speakList(question, options, onOption, onDone, lang) {
+    lang = lang === 'zh' ? 'zh' : 'en';
+    // the question may come in pieces (["7", "加", "6", "等於多少？"])
+    const list = [].concat(question).map(t => ({ text: String(t), lang, rate: lang === 'en' ? .82 : undefined }));
     if (options && options.length) {
-      list.push({ gap: 200 }, { text: 'Is it…', lang: 'en' });
+      list.push({ gap: lang === 'en' ? 200 : 450 });
+      if (lang === 'en') list.push({ text: 'Is it…', lang: 'en' });
       options.forEach((o, i) => {
-        list.push({ text: String(o), lang: 'en', onStart: () => onOption && onOption(i, true), onEnd: () => onOption && onOption(i, false) });
+        list.push({ text: String(o), lang, onStart: () => onOption && onOption(i, true), onEnd: () => onOption && onOption(i, false) });
         list.push({ gap: 220 });
       });
     }
@@ -275,6 +280,7 @@ window.Sfx = (function () {
     s = s || {};
     if ('sfx' in s) sfxOn = !!s.sfx;
     if ('voice' in s) { voiceOn = !!s.voice; if (!voiceOn) stopSpeak(); }
+    if ('enHint' in s) enHint = !!s.enHint;
   }
   function canSpeak() { return voiceOn && !muted && (hasTTS || Object.keys(CLIPS).length > 0); }
   function speaking() { return busy; }

@@ -79,7 +79,11 @@ window.Prizes = (function () {
 
   const WEIGHT = { 1: 10, 2: 5, 3: 3, 4: 3 };        // ≈ 3% legendary per pull
   const GOLD_WEIGHT = { 2: 4, 3: 3, 4: 3 };
-  const RARITY = { 1: '⭐ Common', 2: '⭐⭐ Rare', 3: '⭐⭐⭐ Super Rare', 4: '🌈 LEGENDARY 傳說' };
+  const RARITY = { 1: '⭐ 普通', 2: '⭐⭐ 稀有', 3: '⭐⭐⭐ 超稀有', 4: '🌈 傳說' };
+  // sticker names, said and shown in Chinese
+  const ZH_NAME = {"Puppy": "小狗狗", "Kitten": "小貓咪", "Bunny": "小兔子", "Hamster": "倉鼠", "Frog": "青蛙", "Turtle": "烏龜", "Busy Bee": "忙碌的蜜蜂", "Butterfly": "蝴蝶", "Ladybug": "瓢蟲", "Rainbow Fish": "彩虹魚", "Ducky": "小鴨子", "Piggy": "小豬", "Moo Cow": "哞哞牛", "Cheeky Monkey": "調皮猴子", "Shiny Apple": "亮亮的蘋果", "Cookie": "餅乾", "Cupcake": "杯子蛋糕", "Donut": "甜甜圈", "Soccer Ball": "足球", "Basketball": "籃球", "Race Car": "賽車", "Choo-Choo Train": "嘟嘟火車", "Sailboat": "帆船", "Balloon": "氣球", "Clever Fox": "聰明的狐狸", "Panda": "熊貓", "Koala": "無尾熊", "Lion King": "獅子王", "Octopus": "章魚", "Wise Owl": "聰明的貓頭鷹", "Penguin": "企鵝", "T-Rex": "暴龍", "Long-Neck Dino": "長脖子恐龍", "Rocket Ship": "火箭", "Flying Saucer": "飛碟", "Rainbow": "彩虹", "Unicorn": "獨角獸", "Dragon": "龍", "Mermaid": "美人魚", "Fairy": "小仙子", "Super Robot": "超級機器人", "Golden Crown": "金皇冠", "Diamond": "鑽石", "Gold Trophy": "金獎盃", "Crab": "螃蟹", "Seashell": "貝殼", "Puffer Fish": "河豚", "Shrimp": "蝦子", "Little Fish": "小魚", "Squid": "魷魚", "Big Wave": "大浪", "Sandy Beach": "沙灘", "Palm Island": "椰子島", "Anchor": "船錨", "Canoe": "獨木舟", "Speedboat": "快艇", "Fishing Rod": "釣竿", "Crocodile": "鱷魚", "Dolphin": "海豚", "Spouting Whale": "噴水鯨魚", "Shark": "鯊魚", "Lobster": "龍蝦", "Compass": "指南針", "Cruise Ship": "郵輪", "Pirate Flag": "海盜旗", "Ocean Sunrise": "海上日出", "Blue Whale": "藍鯨", "Golden Trident": "黃金三叉戟", "Merman King": "海王", "Ringed Planet": "土星", "Crescent Moon": "彎彎的月亮", "Little Star": "小星星", "Glowing Star": "發光的星星", "Comet": "彗星", "Earth": "地球", "Full Moon": "滿月", "Telescope": "望遠鏡", "Satellite": "人造衛星", "Shooting Star": "流星", "Milky Way": "銀河", "Jet Plane": "噴射機", "Sparkler": "仙女棒", "Smiling Sun": "微笑太陽", "Astronaut": "太空人", "Space Captain": "太空船長", "Friendly Alien": "友善的外星人", "Sleepy Moon": "想睡的月亮", "Little Plane": "小飛機", "Fireworks": "煙火", "Moon Face": "月亮臉", "Blue Planet": "藍色星球", "Moon Festival": "中秋賞月", "Dizzy Star": "暈暈的星星", "Golden Sun": "金太陽", "Space Invader": "太空怪獸", "Castle": "城堡", "Crystal Ball": "水晶球", "Magic Hat": "魔術帽", "Magic Mushroom": "魔法蘑菇", "Rose": "玫瑰", "Candle": "蠟燭", "Old Scroll": "古老卷軸", "Old Key": "古老鑰匙", "Teddy Bear": "泰迪熊", "Carousel": "旋轉木馬", "Circus Tent": "馬戲團帳篷", "Puzzle Piece": "拼圖", "Theatre Masks": "戲劇面具", "Gift Box": "禮物盒", "Wizard": "魔法師", "Elf": "小精靈", "Genie": "神燈精靈", "Superhero": "超級英雄", "Baby Dragon": "小龍寶寶", "Swan": "天鵝", "Peacock": "孔雀", "Princess": "公主", "Prince": "王子", "Sorceress": "女巫", "Magic Sword": "魔法劍", "Hero Shield": "勇者盾牌", "Giraffe": "長頸鹿", "Zebra": "斑馬", "Kangaroo": "袋鼠", "Elephant": "大象", "Hippo": "河馬", "Rhino": "犀牛", "Camel": "駱駝", "Llama": "羊駝", "Squirrel": "松鼠", "Hedgehog": "刺蝟", "Bat": "蝙蝠", "Wolf": "野狼", "Bear": "熊", "Boar": "山豬", "Sloth": "樹懶", "Otter": "水獺", "Flamingo": "紅鶴", "Turkey": "火雞", "Badger": "獾", "Leopard": "花豹", "Tiger": "老虎", "Gorilla": "大猩猩", "Orangutan": "紅毛猩猩", "Eagle": "老鷹", "Golden Tiger": "黃金老虎", "Rainbow Parrot": "彩虹鸚鵡"};
+  const nm = x => ZH_NAME[x.n] || x.n;
+  const sname = s => (String(s.name).match(/[\u3400-\u9fff]+/) || [s.name])[0];   // "Ocean 海洋" → 海洋
 
   // idle -> dispensing (knob turns, capsule drops) -> ready (tap to open) -> idle
   let phase = 'idle';
@@ -178,10 +182,10 @@ window.Prizes = (function () {
   }
   function renderHint() {
     const cost = machineCost();
-    if (machine === GOLD && cost === 0) el.hint.textContent = '🎟️ You have a golden ticket — turn the knob for a free rare capsule!';
+    if (machine === GOLD && cost === 0) el.hint.textContent = '🎟️ 你有金色彩券！轉一轉，免費拿稀有扭蛋！';
     else el.hint.textContent = Store.getCoins() >= cost
-      ? 'Turn the knob to get a capsule! 轉轉看！'
-      : 'You need 💰' + cost + ' — play a game to earn more coins!';
+      ? '轉一轉，拿一顆扭蛋！'
+      : '要 💰' + cost + ' 才能轉，去玩遊戲賺金幣吧！';
   }
 
   function renderTabs() {
@@ -193,14 +197,14 @@ window.Prizes = (function () {
       b.className = 'machine-tab theme-' + s.theme + (s === machine ? ' active' : '') + (open ? '' : ' locked');
       const done = s !== GOLD && seriesComplete(s);
       b.innerHTML = '<span class="mt-emoji">' + (open ? s.emoji : '🔒') + '</span>'
-        + '<span class="mt-name">' + s.name + '</span>'
-        + '<span class="mt-cost">' + (open ? (s === GOLD ? '💰50 / 🎟️' : '💰' + s.cost) + (done ? ' ✅' : '') : 'finish ' + SERIES[SERIES.indexOf(s) - 1].emoji + ' first') + '</span>';
+        + '<span class="mt-name">' + sname(s) + '</span>'
+        + '<span class="mt-cost">' + (open ? (s === GOLD ? '💰50 / 🎟️' : '💰' + s.cost) + (done ? ' ✅' : '') : '先收齊 ' + SERIES[SERIES.indexOf(s) - 1].emoji) + '</span>';
       b.addEventListener('click', () => {
         Sfx.tap();
         if (!open) {
           const prev = SERIES[SERIES.indexOf(s) - 1];
-          el.hint.textContent = '🔒 Collect every ' + prev.name + ' sticker to open the ' + s.name + ' machine! 收齊上一彈才會開';
-          Sfx.speak('Collect all the ' + prev.name.replace(/[^\x00-\x7f]+/g, '').trim() + ' stickers first!');
+          el.hint.textContent = '🔒 收齊' + sname(prev) + '的貼紙，才會打開' + sname(s) + '扭蛋機！';
+          Sfx.speakZh('先收齊' + sname(prev) + '的貼紙喔！');
           return;
         }
         if (phase !== 'idle') return;
@@ -213,7 +217,7 @@ window.Prizes = (function () {
 
   function renderMachine() {
     el.machine.className = 'gacha-machine theme-' + machine.theme;
-    el.title.textContent = machine.emoji + ' ' + machine.name + (machine === GOLD ? ' — rare and up only! 只出稀有以上' : ' Series');
+    el.title.textContent = machine.emoji + ' ' + sname(machine) + (machine === GOLD ? '扭蛋機：只出稀有以上！' : '系列');
     el.price.textContent = machine === GOLD ? (Store.getTickets() > 0 ? '🎟️ 1' : '50') : String(machine.cost);
     fillDome();
   }
@@ -232,8 +236,8 @@ window.Prizes = (function () {
       sec.className = 'book-series theme-' + s.theme + (open ? '' : ' locked');
       const head = document.createElement('div');
       head.className = 'book-head';
-      head.innerHTML = '<span class="bh-emoji">' + s.emoji + '</span><span class="bh-name">Series ' + s.id + ' · ' + s.name + '</span>'
-        + '<span class="bh-prog">' + (open ? (got === s.stickers.length ? '🏅 Complete!' : got + ' / ' + s.stickers.length) : '🔒 finish Series ' + (s.id - 1)) + '</span>';
+      head.innerHTML = '<span class="bh-emoji">' + s.emoji + '</span><span class="bh-name">第 ' + s.id + ' 彈 · ' + sname(s) + '</span>'
+        + '<span class="bh-prog">' + (open ? (got === s.stickers.length ? '🏅 收齊了！' : got + ' / ' + s.stickers.length) : '🔒 先收齊第 ' + (s.id - 1) + ' 彈') + '</span>';
       sec.appendChild(head);
       const grid = document.createElement('div');
       grid.className = 'sticker-grid';
@@ -246,7 +250,7 @@ window.Prizes = (function () {
           + (x.r === 2 ? ' rare' : x.r === 3 ? ' epic' : x.r === 4 ? ' legend' : '')
           + (sh ? ' shiny' : '') + (n && buddy === x.e ? ' buddy' : '');
         d.textContent = n ? x.e : '❓';
-        d.title = n ? (sh ? 'Shiny ' : '') + x.n : '???';
+        d.title = n ? (sh ? '閃亮' : '') + nm(x) : '???';
         if (n > 1) {
           const c = document.createElement('span');
           c.className = 'st-count'; c.textContent = 'x' + n;
@@ -259,14 +263,14 @@ window.Prizes = (function () {
         }
         if (n && buddy === x.e) {
           const t = document.createElement('span');
-          t.className = 'st-buddy-tag'; t.textContent = 'BUDDY';
+          t.className = 'st-buddy-tag'; t.textContent = '好朋友';
           d.appendChild(t);
         }
         if (n) d.addEventListener('click', () => {
           Sfx.pop();
           const cur = Store.getBuddy();
           Store.setBuddy(cur === x.e ? '' : x.e);   // tap again to unset
-          if (Store.getBuddy()) Sfx.speak(x.n + ' is your buddy now!');
+          if (Store.getBuddy()) Sfx.speakZh(nm(x) + '現在是你的好朋友了！');
           renderBook();
         });
         grid.appendChild(d);
@@ -308,7 +312,7 @@ window.Prizes = (function () {
     if (cost === 0) ticket = Store.useTicket();
     else Store.addCoins(-cost);
     renderCoins();
-    el.hint.textContent = '🌀 Rrrrr… here it comes!';
+    el.hint.textContent = '🌀 喀啦喀啦…出來了！';
 
     const sticker = pick();
     prize = { sticker, shiny: Math.random() < SHINY_ODDS, ticket };
@@ -330,8 +334,8 @@ window.Prizes = (function () {
       el.drop.classList.add('hidden');
       el.capsule.className = 'gacha-capsule landed r' + sticker.r + (prize.shiny ? ' shiny' : '');
       el.capSticker.textContent = '';
-      el.hint.textContent = sticker.r === 4 ? '🌈 Something is glowing in there… tap it!'
-        : '👆 Tap the capsule to open it!';
+      el.hint.textContent = sticker.r === 4 ? '🌈 裡面在發光…快點開它！'
+        : '👆 點一下扭蛋，打開它！';
       Sfx.coin();
       if (sticker.r === 4) Sfx.fanfare();
       phase = 'ready';
@@ -352,10 +356,10 @@ window.Prizes = (function () {
     const wasComplete = seriesComplete(machine === GOLD ? SERIES[0] : machine);
     el.capSticker.textContent = s.e;
     el.capsule.classList.add('open');
-    const shinyTag = prize.shiny ? '✨ Shiny ' : '';
-    el.name.textContent = isNew ? '✨ New! ' + shinyTag + s.n
-      : newShiny ? '✨ Shiny ' + s.n + '! 閃亮版！'
-      : s.n + ' again! ' + (ticketMade ? '🎟️ Golden ticket made! 換到兌換券！' : '+1 towards a 🎟️');
+    const shinyTag = prize.shiny ? '閃亮' : '';
+    el.name.textContent = isNew ? '✨ 新的！' + shinyTag + nm(s)
+      : newShiny ? '✨ 閃亮版' + nm(s) + '！'
+      : '又是' + nm(s) + '！' + (ticketMade ? '🎟️ 換到一張金色彩券！' : '離 🎟️ 更近一步');
     el.rarity.textContent = RARITY[s.r];
     el.rarity.className = 'egg-rarity r' + s.r;
     Sfx.coin();
@@ -372,11 +376,11 @@ window.Prizes = (function () {
     }
     if (prize.shiny) { setTimeout(() => Sfx.coin(), 250); Confetti.emojiBurst(['✨'], 14); }
     if (ticketMade) { setTimeout(() => { Sfx.coin(); Confetti.emojiBurst(['🎟️'], 8); }, 500); }
-    const said = s.r === 4 ? 'Legendary! You got the ' + s.n + '!'
-      : isNew ? 'Wow! You got a ' + (prize.shiny ? 'shiny ' : '') + s.n + '!'
-      : newShiny ? 'Ooh, a shiny ' + s.n + '!'
-      : 'Another ' + s.n + '!' + (ticketMade ? ' You made a golden ticket!' : '');
-    Sfx.speak(said);
+    const said = s.r === 4 ? '傳說級的！你抽到' + nm(s) + '！'
+      : isNew ? '哇！你抽到' + (prize.shiny ? '閃亮的' : '') + nm(s) + '！'
+      : newShiny ? '哇，閃亮版的' + nm(s) + '！'
+      : '又是' + nm(s) + '！' + (ticketMade ? '你換到一張金色彩券！' : '');
+    Sfx.speakZh(said);
     renderCoins(); renderBook(); renderHint();
     // a completed series opens the next machine
     const cur = machine === GOLD ? null : machine;
@@ -384,8 +388,8 @@ window.Prizes = (function () {
       const next = SERIES[SERIES.indexOf(cur) + 1];
       setTimeout(() => {
         Sfx.fanfare(); Confetti.rain(150); Confetti.emojiBurst(['🏅', '🎉'], 20);
-        el.hint.textContent = '🏅 Series complete! ' + (next ? 'The ' + next.name + ' machine has arrived! 新扭蛋機來了！' : 'You collected EVERYTHING! 全部收齊了！');
-        Sfx.speak('Series complete! ' + (next ? 'A new machine has arrived!' : 'You collected everything!'));
+        el.hint.textContent = '🏅 這一彈收齊了！' + (next ? sname(next) + '扭蛋機來了！' : '全部都收齊了！');
+        Sfx.speakZh('這一彈收齊了！' + (next ? '新的扭蛋機來了！' : '你全部都收齊了！'));
         renderTabs();
       }, 2200);
       resetTimer = setTimeout(resetMachine, 5200);
@@ -405,7 +409,7 @@ window.Prizes = (function () {
     el.rarity.textContent = '';
     renderCoins(); renderBook(); renderHint();
     if (seeded) {
-      el.hint.textContent = '🎟️ Your old duplicates made ' + seeded + ' golden ticket' + (seeded > 1 ? 's' : '') + '! Try the Golden machine!';
+      el.hint.textContent = '🎟️ 以前重複的貼紙換到 ' + seeded + ' 張金色彩券！去黃金扭蛋機試試！';
       Sfx.coin();
     }
   }

@@ -27,17 +27,17 @@ window.Whack = (function () {
     idx = 0; hits = 0; score = 0; streak = 0;
     const stage = Mini.open(api, '🔨 Whack-a-Char 打地鼠');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, TARGETS)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, TARGETS)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="whack-target">
-        <span class="whack-find">Find</span>
+        <span class="whack-find">找</span>
         <span class="whack-pic"></span>
         <span class="whack-char"></span>
-        <button class="speak-btn whack-say" type="button">🔊 Hear it</button>
+        <button class="speak-btn whack-say" type="button">🔊 再聽一次</button>
       </div>
       <div class="whack-field">${Array.from({ length: HOLES }).map(() =>
         '<div class="hole"><div class="dirt"></div><button class="mole" type="button"><span class="mole-face">🐹</span><span class="mole-char"></span></button></div>').join('')}
       </div>
-      <div class="mini-msg whack-msg">Bop the mole holding the word you hear! 打中對的字</div>`;
+      <div class="mini-msg whack-msg">聽到哪個字，就打拿著它的地鼠！</div>`;
     ui = {
       prog: stage.querySelector('.mini-progress'), score: stage.querySelector('.mini-score'),
       pic: stage.querySelector('.whack-pic'), char: stage.querySelector('.whack-char'),
@@ -113,7 +113,7 @@ window.Whack = (function () {
       m.classList.add('wrong');
       m.querySelector('.mole-face').textContent = '😝';
       Sfx.wrong();
-      ui.msg.textContent = 'Oops, that was ' + m.dataset.ch + '. Listen again! 再聽一次';
+      ui.msg.textContent = '哎呀，那是「' + m.dataset.ch + '」，再聽一次！';
       Mini.later(() => m.classList.remove('up', 'wrong'), 350);
     }
   }
@@ -123,7 +123,7 @@ window.Whack = (function () {
     running = false;
     streak = 0;
     Store.noteChar(cur().ch, false);
-    ui.msg.textContent = '⏰ It was ' + cur().ch + ' ' + cur().pic + ' — next one!';
+    ui.msg.textContent = '⏰ 是「' + cur().ch + '」' + cur().pic + '，下一個！';
     // show the answer on one mole so the miss still teaches
     const m = ui.moles[4];
     m.dataset.ch = cur().ch;

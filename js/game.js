@@ -66,6 +66,20 @@ window.Game = (function () {
   //   zh:    hear a word, tap the character   zhpic: see a character, tap its picture
   //   zhodd: spot the one character that's different (Spot the Twin)
   function isZhType(q) { return q && (q.type === 'zh' || q.type === 'zhpic' || q.type === 'zhodd'); }
+  // The quiz speaks the game's language: English games stay English, every
+  // other game (Chinese games, Math Machine) is Chinese.
+  let en = false;
+  function isEnglishPack(id) { return !!id && id.indexOf('zh-') !== 0 && id !== 'math-machine'; }
+  const T = (enText, zhText) => en ? enText : zhText;
+  const say = (text, onState) => en ? Sfx.speak(text, onState) : Sfx.speakZh(text, onState);
+  function setChrome() {
+    document.documentElement.lang = en ? 'en' : 'zh-Hant';
+    const lbl = el.speakBtn.querySelector('.q-speak-label');
+    if (lbl) lbl.textContent = T('Hear it again', '再聽一次');
+    el.speakBtn.title = T('Read it to me', '再聽一次');
+    const pts = document.getElementById('q-pts'); if (pts) pts.textContent = T('pts', '分');
+    const sw = document.getElementById('q-streak-word'); if (sw) sw.textContent = T('streak!', '連對！');
+  }
 
   /* ---------- karaoke: light up a sentence's characters one by one ----------
      While a sentence is being spoken, each character grows and glows in turn,
@@ -136,7 +150,8 @@ window.Game = (function () {
         Sfx.speakZh(q.zh || q.options[q.correct] || q.emoji);
       }
     } else {
-      Sfx.speakList(q.speak || q.text, q.options, setSpeaking);
+      if (en) Sfx.speakList(q.speak || q.text, q.options, setSpeaking);
+      else Sfx.speakList(q.speakZh || q.speak || q.text, q.options, setSpeaking, null, 'zh');
     }
   }
 
@@ -174,7 +189,7 @@ window.Game = (function () {
       resumeTimer();
       if (speak) Sfx.speak(speak);
     }
-    const TRY = "Didn't catch that — try again, or tap your answer.";
+    const TRY = "Didn't catch that — try again, or tap your answer.";   // the mic is offered in English games only
 
     Voice.start({
       onStart: () => { if (my !== listenToken) return; setListenState('listening', 'Listening… say your answer!'); },
@@ -218,9 +233,9 @@ window.Game = (function () {
 
   function setEchoLabel() {
     if (!echoBtn) return;
-    echoBtn.textContent = echoState === 'recording' ? '🔴 Say it now! 唸出來'
-      : echoState === 'playing' ? '👂 That\'s you! 你的聲音'
-      : '🎙️ Say it too! 跟著唸';
+    echoBtn.textContent = echoState === 'recording' ? '🔴 唸出來！'
+      : echoState === 'playing' ? '👂 這是你的聲音！'
+      : '🎙️ 跟著唸';
     echoBtn.classList.toggle('listening', echoState === 'recording');
   }
 
@@ -268,7 +283,7 @@ window.Game = (function () {
       // mic blocked — hide the button for the rest of the session
       echoSupported = false;
       echoBtn.classList.add('hidden');
-      if (el.listenStatus) el.listenStatus.textContent = '🎤 Microphone is off — you can still tap and listen!';
+      if (el.listenStatus) el.listenStatus.textContent = '🎤 麥克風沒有打開，還是可以點和聽喔！';
       resumeTimer();
     });
   }
@@ -366,6 +381,9 @@ window.Game = (function () {
     idx = 0; score = 0; streak = 0; bestStreak = 0; correctCount = 0;
     paused = false;
     timed = Store.getSettings().timer !== false;
+    en = isEnglishPack(pId);
+    setChrome();
+    Store.takeRoundChars();          // a fresh list of characters met this round
     Sfx.resume();
     runCountdown();
   }
@@ -373,9 +391,10 @@ window.Game = (function () {
   function runCountdown() {
     const pack = Store.getPack(packId);
     const who = Store.getCurrentPlayer();
-    el.cdPack.textContent = (pack ? pack.emoji + ' ' + pack.name : '') + (who ? ' · ' + who : '');
-    const enName = pack ? pack.name.replace(/[^\x00-\x7f]+/g, '').trim() : '';
-    Sfx.sayChain([{ text: (enName ? enName + '! ' : '') + 'Get ready!', lang: 'en' }]);
+    const title = pack ? (en ? pack.name : (window.packTitle ? window.packTitle(pack) : pack.name)) : '';
+    el.cdPack.textContent = (pack ? pack.emoji + ' ' + title : '') + (who ? ' · ' + who : '');
+    if (en) Sfx.sayChain([{ text: (title ? title + '! ' : '') + 'Get ready!', lang: 'en' }]);
+    else Sfx.speakZh((title ? title + '！' : '') + '準備好了嗎？');
     const buddy = Store.getBuddy();
     el.cdBuddy.textContent = buddy;
     el.cdBuddy.classList.toggle('hidden', !buddy);
@@ -390,7 +409,7 @@ window.Game = (function () {
         el.cdNum.style.animation = 'none'; void el.cdNum.offsetWidth; el.cdNum.style.animation = 'pop .6s ease';
         Sfx.beep();
       } else {
-        el.cdNum.textContent = 'GO!';
+        el.cdNum.textContent = T('GO!', '開始！');
         el.cdNum.style.animation = 'none'; void el.cdNum.offsetWidth; el.cdNum.style.animation = 'pop .6s ease';
         Sfx.go();
         clearInterval(countdownTimer);
@@ -507,11 +526,11 @@ window.Game = (function () {
         btn.className = 'answer-btn a' + i;
         btn.innerHTML = '<span class="shape">' + SHAPES[i % 4] + '</span>'
           + '<span class="label">' + escapeHtml(opt) + '</span>'
-          + '<span class="opt-speak" title="Hear it">' + ART.speaker + '</span>';
+          + '<span class="opt-speak" title="' + T('Hear it', '聽一聽') + '">' + ART.speaker + '</span>';
         btn.addEventListener('click', () => answer(i, btn));
         btn.querySelector('.opt-speak').addEventListener('click', e => {
           e.stopPropagation();
-          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => Sfx.speak(String(opt), on => setSpeaking(i, on))); }
+          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => say(String(opt), on => setSpeaking(i, on))); }
         });
         el.answers.appendChild(btn);
       });
@@ -520,7 +539,7 @@ window.Game = (function () {
     // voice answering: offer the mic only when supported (not on Chinese qs)
     cancelListening();
     if (el.listenBtn) {
-      if (Voice.supported() && !isZhType(q)) { el.listenBtn.classList.remove('hidden'); el.listenBtn.disabled = false; }
+      if (Voice.supported() && en && !isZhType(q)) { el.listenBtn.classList.remove('hidden'); el.listenBtn.disabled = false; }
       else { el.listenBtn.classList.add('hidden'); }
     }
     setListenState('idle', '');
@@ -691,10 +710,14 @@ window.Game = (function () {
     showFeedback(null, 0, q.options[q.correct]);
   }
 
-  const PRAISE = ['Yes!', 'You got it!', 'Awesome!', 'Super!', 'Nice one!', 'Correct!'];
-  const STAMPS = ['YES!', 'WOW!', 'GREAT!', 'SUPER!'];
-  const TRYAGAIN = ['Good try!', 'Almost!', 'Keep going!', 'Nice try!'];
+  const PRAISE = { en: ['Yes!', 'You got it!', 'Awesome!', 'Super!', 'Nice one!', 'Correct!'],
+                  zh: ['答對了！', '好棒！', '太厲害了！', '沒錯！', '你好棒！'] };
+  const STAMPS = { en: ['YES!', 'WOW!', 'GREAT!', 'SUPER!'], zh: ['讚！', '好棒！', '答對！', '厲害！'] };
+  const TRYAGAIN = { en: ['Good try!', 'Almost!', 'Keep going!', 'Nice try!'], zh: ['差一點點！', '沒關係！', '再試試看！', '加油！'] };
+  const lang = () => en ? 'en' : 'zh';
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  // the small English meaning next to a Chinese word — only when grown-ups turn it on
+  const hint = w => (w && Store.getSettings().enHint) ? ' ' + w : '';
 
   function showFeedback(right, gained, correctText) {
     clearTimeout(advanceTimer);
@@ -754,7 +777,7 @@ window.Game = (function () {
     if (el.fbStamp) {
       el.fbStamp.classList.toggle('hidden', right !== true);
       if (right === true) {
-        el.fbStamp.textContent = pick(STAMPS);
+        el.fbStamp.textContent = pick(STAMPS[lang()]);
         el.fbStamp.classList.remove('show'); void el.fbStamp.offsetWidth; el.fbStamp.classList.add('show');
       }
     }
@@ -766,27 +789,28 @@ window.Game = (function () {
     const tok = ++advTok;
     const autoNext = ms => { advanceTimer = setTimeout(() => Sfx.whenIdle(() => { if (tok === advTok && !paused) next(); }, 6000), ms); };
     if (right === true) {
-      const praise = pick(PRAISE);
+      const praise = pick(PRAISE[lang()]);
       el.fbText.textContent = praise;
       el.fbPoints.textContent = '+' + gained + (streak >= 2 ? '   🔥' + streak : '')
-        + (cq.seq ? '   ' + cq.base + ' ' + cq.baseEn + ' · ' + cq.zh + ' ' + cq.en : '');
-      el.fbNext.textContent = 'Next ▶';
+        + (cq.seq ? '   ' + cq.base + hint(cq.baseEn) + ' · ' + cq.zh + hint(cq.en) : '');
+      el.fbNext.textContent = T('Next ▶', '下一題 ▶');
       // (twins wait for the tapped character to finish before teaching both)
       if (isZh) setTimeout(() => { if (tok === advTok) sayAnswer(); }, cq.seq ? 1100 : 350);
-      else Sfx.speak(praise);
+      else say(praise);
       // got it right — keep the pace, but Next can skip ahead. Whatever Pip
       // is saying is finished first (sentences and twins take longer).
       autoNext(cq.seq ? 5200 : isSentence ? 3300 : isZh ? 2600 : 1700);
     } else {
-      const line = right === false ? pick(TRYAGAIN) : "Time's up!";
+      const line = right === false ? pick(TRYAGAIN[lang()]) : T("Time's up!", '時間到！');
       el.fbText.textContent = line;
-      el.fbPoints.innerHTML = 'The answer is: <span class="ans">' + escapeHtml(correctText)
+      el.fbPoints.innerHTML = T('The answer is: ', '答案是：') + '<span class="ans">' + escapeHtml(correctText)
         + (cq.picHint ? ' ' + cq.picHint : '') + '</span>'
-        + (cq.seq ? ' ' + escapeHtml(cq.en) + ' · the others are <span class="ans">' + escapeHtml(cq.base) + '</span> ' + escapeHtml(cq.baseEn) : '');
-      el.fbNext.textContent = 'Got it ▶';
+        + (cq.seq ? escapeHtml(hint(cq.en)) + ' · 其他都是 <span class="ans">' + escapeHtml(cq.base) + '</span>' + escapeHtml(hint(cq.baseEn)) : '');
+      el.fbNext.textContent = T('Got it ▶', '知道了 ▶');
       // wrong / timed out — read the answer aloud (in Mandarin for Chinese qs)
       if (isZh) setTimeout(() => { if (tok === advTok) sayAnswer(); }, cq.seq ? 1100 : 450);
-      else setTimeout(() => tok === advTok && Sfx.sayChain([{ text: line, lang: 'en' }, { gap: 150 }, { text: 'The answer is', lang: 'en' }, { text: String(correctText), lang: 'en' }]), 450);
+      else if (en) setTimeout(() => tok === advTok && Sfx.sayChain([{ text: line, lang: 'en' }, { gap: 150 }, { text: 'The answer is', lang: 'en' }, { text: String(correctText), lang: 'en' }]), 450);
+      else setTimeout(() => tok === advTok && Sfx.sayChain([{ text: line, lang: 'zh' }, { gap: 150 }, { text: '答案是', lang: 'zh' }, { text: String(correctText), lang: 'zh' }]), 450);
     }
   }
 

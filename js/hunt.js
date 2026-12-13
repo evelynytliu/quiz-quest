@@ -21,16 +21,16 @@ window.Hunt = (function () {
     idx = 0; wrongs = 0; score = 0; correct = 0;
     const stage = Mini.open(api, '🔍 Hide & Seek 找字');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, TARGETS)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, TARGETS)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="hunt-target">
-        <span class="hunt-find">Find</span>
+        <span class="hunt-find">找</span>
         <span class="hunt-count"></span>
         <span class="hunt-char"></span>
         <span class="hunt-pic"></span>
         <button class="speak-btn hunt-say" type="button">🔊</button>
       </div>
       <div class="hunt-board"></div>
-      <div class="mini-msg hunt-msg">Tap every one you can find! 全部找出來</div>`;
+      <div class="mini-msg hunt-msg">把它們全部找出來！</div>`;
     ui = {
       prog: stage.querySelector('.mini-progress'), score: stage.querySelector('.mini-score'),
       count: stage.querySelector('.hunt-count'), char: stage.querySelector('.hunt-char'),
@@ -104,7 +104,7 @@ window.Hunt = (function () {
         Store.noteChar(cur().ch, good);
         Sfx.correct();
         Confetti.burst(60, window.innerHeight * 0.4);
-        ui.msg.textContent = '🎉 All found! ' + cur().ch + '  ' + cur().en;
+        ui.msg.textContent = '🎉 全部找到了！' + cur().ch + Mini.hint(cur().en);
         Sfx.stopSpeak(); Sfx.speakZhEn(cur().ch, cur().en);
         Mini.later(next, 1900);
       }
@@ -116,8 +116,8 @@ window.Hunt = (function () {
       cell.classList.add('shake');
       Mini.later(() => cell.classList.remove('shake'), 400);
       ui.msg.textContent = f.kind === 'twin'
-        ? '👀 So close! That is ' + f.ch + ', not ' + cur().ch + ' 這是雙胞胎'
-        : 'That is ' + f.ch + '. Keep looking! 再找找';
+        ? '👀 好像喔！那是「' + f.ch + '」，不是「' + cur().ch + '」'
+        : '那是「' + f.ch + '」，再找找！';
     }
   }
 

@@ -21,7 +21,7 @@ window.Flash = (function () {
   // the engine and stroke data load on demand (shared with Write Quest)
   function open(lv) {
     const stage = Mini.open(api, '⚡ Flash Write 閃字記憶');
-    stage.innerHTML = '<div class="mini-msg">⏳ Loading… 準備中</div>';
+    stage.innerHTML = '<div class="mini-msg">⏳ 準備中…</div>';
     const token = ++openToken;
     Promise.all([Writer.ensureEngine(), Writer.ensureBase()]).then(() => {
       if (token === openToken) start(lv);
@@ -42,7 +42,7 @@ window.Flash = (function () {
     idx = 0; score = 0; correct = 0;
     const stage = Mini.open(api, '⚡ Flash Write 閃字記憶');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="write-stage flash-stage">
         <div class="write-info">
           <div class="flash-pic"></div>
@@ -53,8 +53,8 @@ window.Flash = (function () {
         <div id="flash-target" class="write-target hidden"></div>
         <div class="write-msg flash-msg" aria-live="polite"></div>
         <div class="write-actions">
-          <button class="big-btn blue small flash-peek hidden" type="button">👀 Peek 偷看一下</button>
-          <button class="big-btn green mini-next hidden" type="button">▶ Next 下一個字</button>
+          <button class="big-btn blue small flash-peek hidden" type="button">👀 偷看一下</button>
+          <button class="big-btn green mini-next hidden" type="button">▶ 下一個字</button>
         </div>
       </div>`;
     ui = {
@@ -89,7 +89,7 @@ window.Flash = (function () {
     ui.target.classList.add('hidden');
     ui.peek.classList.add('hidden');
     ui.next.classList.add('hidden');
-    ui.msg.textContent = '👀 Look carefully! It will disappear… 仔細看，等一下會不見';
+    ui.msg.textContent = '👀 仔細看，等一下會不見喔…';
     ui.ring.style.transition = 'none'; ui.ring.style.width = '100%';
     void ui.ring.offsetWidth;
     ui.ring.style.transition = 'width ' + LOOK_MS + 'ms linear'; ui.ring.style.width = '0%';
@@ -104,7 +104,7 @@ window.Flash = (function () {
     ui.look.classList.add('hidden');
     ui.target.classList.remove('hidden');
     ui.peek.classList.remove('hidden');
-    ui.msg.textContent = '✍️ Now write ' + w.en + ' from memory! 憑記憶寫出來';
+    ui.msg.textContent = '✍️ 換你憑記憶寫出來！';
     const size = targetSize();
     ui.target.innerHTML = '';
     ui.target.style.width = size + 'px'; ui.target.style.height = size + 'px';
@@ -150,8 +150,8 @@ window.Flash = (function () {
     Sfx.fanfare();
     Confetti.burst(70, window.innerHeight * 0.4);
     if (stars === 3) Confetti.emojiBurst(['⚡', '🌟'], 14);
-    ui.msg.textContent = (stars === 3 ? '🌟 From memory — amazing! 記住了！' : stars === 2 ? '🎉 Great writing! 很棒！' : '💪 Done! 完成！')
-      + '  +' + gained + (quest.length ? '  ·  🎯 Daily quest done! +💰' + quest[0].reward : '');
+    ui.msg.textContent = (stars === 3 ? '🌟 全部記住了，好厲害！' : stars === 2 ? '🎉 寫得很棒！' : '💪 完成了！')
+      + '  +' + gained + (quest.length ? '  ·  🎯 完成今日任務！+💰' + quest[0].reward : '');
     Sfx.stopSpeak(); Sfx.speakZhEn(w.ch, w.en);
     ui.next.classList.remove('hidden');
     Mini.renderCoins();

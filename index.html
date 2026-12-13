@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261213b" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213d" />
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -19,58 +19,64 @@
   <section id="screen-home" class="screen active">
     <header class="hud home-hud">
       <h1 class="brand"><span class="brand-star" data-art="star"></span>Quiz <b>Quest</b></h1>
-      <button id="open-settings" class="hb" type="button" title="Settings" aria-label="Settings" data-art="gear"></button>
+      <button id="open-settings" class="hb" type="button" title="設定" aria-label="設定" data-art="gear"></button>
     </header>
     <div class="home-wrap">
       <div class="hero">
         <div id="hero-pip" class="hero-pip" data-art="pip"></div>
         <div class="bubble">
-          <p id="hero-line" class="tagline">Hi! I'm Pip. Pick a game and let's play!</p>
-          <button id="hero-say" class="say-btn" type="button" title="Hear it" aria-label="Hear it" data-art="speaker"></button>
+          <p id="hero-line" class="tagline">嗨！我是皮皮。今天想玩什麼？</p>
+          <button id="hero-say" class="say-btn" type="button" title="聽一聽" aria-label="聽一聽" data-art="speaker"></button>
         </div>
       </div>
 
       <div class="name-row">
-        <span class="name-label">Player:</span>
+        <span class="name-label">玩家：</span>
         <div id="player-list" class="player-chips"><!-- player chips injected --></div>
-        <button id="add-player" class="add-player" type="button" title="Add a player" aria-label="Add a player">＋</button>
+        <button id="add-player" class="add-player" type="button" title="新增玩家" aria-label="新增玩家">＋</button>
       </div>
 
       <div class="home-dash">
+      <button id="open-write" class="write-cta" type="button">
+        <span class="wc-icon">✍️</span>
+        <span class="wc-text"><b id="write-cta-title">今天寫三個字</b><small id="write-cta-sub">寫完送一把鑰匙 🔑</small></span>
+        <span class="wc-prog" id="write-cta-prog">0 / 3</span>
+      </button>
+
       <button id="open-prizes" class="prize-btn" type="button">
         <span class="pb-icon">🎁</span>
-        <span class="pb-text"><b>Prize Machine</b><small>spend coins on stickers 扭蛋</small></span>
+        <span class="pb-text"><b>扭蛋機</b><small>用金幣換貼紙</small></span>
         <span class="coin-chip">💰 <span id="home-coins">0</span></span>
       </button>
 
       <div id="quest-card" class="quest-card">
-        <div class="quest-head">🎯 Today's Quests 今日任務<span id="quest-streak" class="quest-streak"></span></div>
+        <div class="quest-head">🎯 今日任務<span id="quest-streak" class="quest-streak"></span></div>
         <div id="quest-rows" class="quest-rows"><!-- quest rows injected --></div>
       </div>
 
       <div id="key-card" class="key-card hidden">
-        <div class="key-head">🔑 Keys 鑰匙：<span id="home-keys" class="key-count">0</span></div>
+        <div class="key-head">🔑 鑰匙：<span id="home-keys" class="key-count">0</span></div>
         <div id="key-msg" class="key-msg"></div>
       </div>
       </div>
 
-      <h2 class="section-title ribbon">Choose a game</h2>
+      <h2 class="section-title ribbon">選一個遊戲</h2>
       <section class="lang-section lang-zh">
-        <h3 class="lang-title"><span class="lang-badge zh">中</span> 中文遊戲 <small>Chinese</small></h3>
+        <h3 class="lang-title"><span class="lang-badge zh">中</span> 中文遊戲</h3>
         <div id="pack-grid-zh" class="pack-grid"><!-- Chinese packs injected --></div>
       </section>
       <section class="lang-section lang-en">
-        <h3 class="lang-title"><span class="lang-badge en">ABC</span> English &amp; Math</h3>
+        <h3 class="lang-title"><span class="lang-badge en">ABC</span> 英文和數學 <small>English &amp; Math</small></h3>
         <div id="pack-grid-en" class="pack-grid"><!-- English packs injected --></div>
       </section>
 
-      <button id="open-parent" class="parent-btn" title="Grown-ups only">🔒 Grown-ups 大人專區</button>
+      <button id="open-parent" class="parent-btn" title="大人專區">🔒 大人專區</button>
     </div>
   </section>
 
   <!-- ============ COUNTDOWN ============ -->
   <section id="screen-countdown" class="screen">
-    <button class="exit-home exit-home--float" type="button" title="Back to home" aria-label="Home">🏠</button>
+    <button class="exit-home exit-home--float" type="button" title="回首頁" aria-label="回首頁">🏠</button>
     <div class="countdown-wrap">
       <div class="countdown-cast">
         <div id="countdown-pip" class="countdown-pip" data-art="pip" data-mood="wave"></div>
@@ -84,25 +90,25 @@
   <!-- ============ QUESTION ============ -->
   <section id="screen-quiz" class="screen">
     <header class="quiz-top">
-      <button class="exit-home" type="button" title="Back to home" aria-label="Home">🏠</button>
+      <button class="exit-home" type="button" title="回首頁" aria-label="回首頁">🏠</button>
       <div class="pill" id="q-progress">1 / 10</div>
       <div id="timer-wrap" class="timer-wrap">
         <span class="timer-clock" data-art="clock"></span>
         <div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div>
         <span id="timer-num" class="timer-num">30</span>
       </div>
-      <div class="pill score-pill"><span id="q-score">0</span> pts</div>
+      <div class="pill score-pill"><span id="q-score">0</span> <span id="q-pts">分</span></div>
     </header>
 
     <div class="question-area">
       <span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>
-      <div id="q-streak" class="streak-flag hidden">🔥 <span id="streak-count">0</span> streak!</div>
+      <div id="q-streak" class="streak-flag hidden">🔥 <span id="streak-count">0</span> <span id="q-streak-word">連對！</span></div>
       <div id="q-emoji" class="q-emoji">❓</div>
-      <h2 id="q-text" class="q-text">Question goes here</h2>
+      <h2 id="q-text" class="q-text"></h2>
       <div class="q-actions">
-        <button id="q-speak" class="speak-btn" title="Read it to me"><span data-art="speaker"></span> Hear it again</button>
-        <button id="q-listen" class="listen-btn hidden" type="button" title="Say your answer">🎤 Say your answer</button>
-        <button id="q-echo" class="listen-btn echo-btn hidden" type="button" title="Record yourself saying it">🎙️ Say it too! 跟著唸</button>
+        <button id="q-speak" class="speak-btn" title="再聽一次"><span data-art="speaker"></span> <span class="q-speak-label">再聽一次</span></button>
+        <button id="q-listen" class="listen-btn hidden" type="button" title="說出答案">🎤 Say your answer</button>
+        <button id="q-echo" class="listen-btn echo-btn hidden" type="button" title="跟著唸">🎙️ 跟著唸</button>
       </div>
       <div id="q-listen-status" class="listen-status" aria-live="polite"></div>
     </div>
@@ -114,10 +120,10 @@
       <div id="feedback-icon" class="feedback-icon" aria-hidden="true"></div>
       <div id="feedback-stamp" class="stamp hidden">YES!</div>
       <div class="feedback-main">
-        <div id="feedback-text" class="feedback-text">Correct!</div>
+        <div id="feedback-text" class="feedback-text"></div>
         <div id="feedback-points" class="feedback-points">+800</div>
       </div>
-      <button id="feedback-next" class="feedback-next">Next ▶</button>
+      <button id="feedback-next" class="feedback-next">下一題 ▶</button>
     </div>
   </section>
 
@@ -130,20 +136,21 @@
         <div id="result-buddy" class="result-buddy hidden"></div>
       </div>
       <div id="result-stars" class="result-stars">⭐⭐⭐</div>
-      <h1 id="result-title" class="result-title">Awesome!</h1>
-      <p id="result-line" class="result-line">You got 8 / 10 right</p>
+      <h1 id="result-title" class="result-title"></h1>
+      <p id="result-line" class="result-line"></p>
       <div class="result-score-box">
         <div class="result-score-num" id="result-score">0</div>
-        <div class="result-score-label">points</div>
+        <div class="result-score-label">分</div>
       </div>
       <div id="result-best" class="result-best"></div>
       <div id="result-coins" class="result-coins"></div>
       <div id="result-quests" class="result-quests hidden"></div>
       <div id="result-key" class="result-key hidden"></div>
       <div class="results-buttons">
-        <button id="play-again" class="big-btn green">🔁 Play again</button>
-        <button id="go-prizes" class="big-btn purple">🎁 Prizes</button>
-        <button id="back-home" class="big-btn blue">🏠 Home</button>
+        <button id="write-these" class="big-btn write-these hidden" type="button"></button>
+        <button id="play-again" class="big-btn green">🔁 再玩一次</button>
+        <button id="go-prizes" class="big-btn purple">🎁 扭蛋</button>
+        <button id="back-home" class="big-btn blue">🏠 回首頁</button>
       </div>
     </div>
   </section>
@@ -152,10 +159,10 @@
   <section id="screen-prizes" class="screen">
     <div class="prizes-wrap">
       <header class="prizes-top">
-        <button class="exit-home" type="button" title="Back to home" aria-label="Home">🏠</button>
-        <h1 class="prizes-title">🎁 Prize Machine</h1>
+        <button class="exit-home" type="button" title="回首頁" aria-label="回首頁">🏠</button>
+        <h1 class="prizes-title">🎁 扭蛋機</h1>
         <div class="prize-pills">
-          <div class="pill ticket-pill" id="ticket-pill" title="Golden tickets">🎟️ <span id="prize-tickets">0</span></div>
+          <div class="pill ticket-pill" id="ticket-pill" title="金色彩券">🎟️ <span id="prize-tickets">0</span></div>
           <div class="pill coin-pill">💰 <span id="prize-coins">0</span></div>
         </div>
       </header>
@@ -166,14 +173,14 @@
       <div class="egg-area">
         <div id="machine-title" class="machine-title"></div>
         <!-- the gacha machine: coins go in, the knob turns, a capsule pops out -->
-        <div id="gacha-machine" class="gacha-machine" aria-label="Capsule toy machine">
+        <div id="gacha-machine" class="gacha-machine" aria-label="扭蛋機">
           <div class="gacha-dome">
             <div id="gacha-balls" class="gacha-balls"><!-- capsule balls injected --></div>
             <div class="gacha-shine"></div>
           </div>
           <div class="gacha-body">
             <div class="gacha-price">💰 <span id="gacha-price">10</span></div>
-            <button id="gacha-knob" class="gacha-knob" type="button" aria-label="Turn the knob to get a capsule">
+            <button id="gacha-knob" class="gacha-knob" type="button" aria-label="轉一轉，拿一顆扭蛋">
               <span class="knob-bar"></span>
             </button>
             <div class="gacha-chute">
@@ -184,7 +191,7 @@
         </div>
 
         <!-- the capsule you got: tap it to crack it open -->
-        <button id="gacha-capsule" class="gacha-capsule hidden" type="button" aria-label="Open your capsule">
+        <button id="gacha-capsule" class="gacha-capsule hidden" type="button" aria-label="打開扭蛋">
           <span id="cap-sticker" class="cap-sticker"></span>
           <span class="cap-top"></span>
           <span class="cap-bottom"></span>
@@ -195,8 +202,8 @@
         <p id="egg-hint" class="egg-hint"></p>
       </div>
 
-      <h2 class="section-title">📒 My Sticker Book <span id="sticker-count" class="muted"></span></h2>
-      <p class="sticker-tip">Tap a sticker to make it your quiz buddy! ✨ = shiny version · 🎟️ every <span id="dupes-per-ticket">5</span> duplicates make a golden ticket (<span id="dupe-count">0</span> / <span id="dupes-per-ticket2">5</span>)</p>
+      <h2 class="section-title">📒 我的貼紙簿 <span id="sticker-count" class="muted"></span></h2>
+      <p class="sticker-tip">點一張貼紙，牠就會陪你一起玩！ ✨ = 閃亮版 · 重複的貼紙每 <span id="dupes-per-ticket">5</span> 張換一張 🎟️ 金色彩券 (<span id="dupe-count">0</span> / <span id="dupes-per-ticket2">5</span>)</p>
       <div id="sticker-book" class="sticker-book"><!-- one section per series injected --></div>
     </div>
   </section>
@@ -205,19 +212,19 @@
   <section id="screen-write" class="screen">
     <div class="write-wrap">
       <header class="write-top">
-        <button class="exit-home" type="button" title="Back to home" aria-label="Home">🏠</button>
-        <h1 class="write-title">✍️ Write Quest 寫字</h1>
+        <button class="exit-home" type="button" title="回首頁" aria-label="回首頁">🏠</button>
+        <h1 class="write-title">✍️ 寫字</h1>
         <div class="pill coin-pill">💰 <span id="write-coins">0</span></div>
       </header>
 
       <div id="write-picker">
-        <p class="write-hint">Pick a character and learn to write it! 選一個字來寫寫看<br>
+        <p class="write-hint">選一個字來寫寫看！<br>
           <small>寫得越仔細星星越多：不寫錯 ⭐⭐⭐ · 錯一兩筆 ⭐⭐ · 慢慢練 ⭐</small></p>
         <div id="write-grid" class="write-grid"><!-- character tiles injected --></div>
       </div>
 
       <div id="write-practice" class="hidden">
-        <button id="write-back" class="ghost-btn write-back-btn">← All characters 換一個字</button>
+        <button id="write-back" class="ghost-btn write-back-btn">← 換一個字</button>
         <div class="write-stage">
           <div class="write-info">
             <div id="write-char-label" class="write-char-label">水</div>
@@ -227,8 +234,8 @@
           <div id="write-target" class="write-target"></div>
           <div id="write-msg" class="write-msg" aria-live="polite"></div>
           <div class="write-actions">
-            <button id="write-watch" class="big-btn blue small">👀 Watch again 再看一次</button>
-            <button id="write-next" class="big-btn green hidden">▶ Next 下一個字</button>
+            <button id="write-watch" class="big-btn blue small">👀 再看一次</button>
+            <button id="write-next" class="big-btn green hidden">▶ 下一個字</button>
           </div>
         </div>
       </div>
@@ -239,8 +246,8 @@
   <section id="screen-mini" class="screen">
     <div class="mini-wrap">
       <header class="write-top">
-        <button class="exit-home" type="button" title="Back to home" aria-label="Home">🏠</button>
-        <h1 id="mini-title" class="write-title">Game</h1>
+        <button class="exit-home" type="button" title="回首頁" aria-label="回首頁">🏠</button>
+        <h1 id="mini-title" class="write-title"></h1>
         <div class="pill coin-pill">💰 <span id="mini-coins">0</span></div>
       </header>
       <div id="mini-stage" class="mini-stage"></div>
@@ -250,10 +257,10 @@
   <!-- ============ LEVEL PICKER (modal, shared by every game) ============ -->
   <div id="level-modal" class="modal hidden">
     <div class="modal-card">
-      <button class="modal-close" data-close="level-modal" aria-label="Close">✕</button>
+      <button class="modal-close" data-close="level-modal" aria-label="關閉">✕</button>
       <div class="modal-pip" data-art="pip" data-mood="think"></div>
-      <h2 id="level-title">🐉 Character Quest</h2>
-      <p id="level-desc">Pick a level</p>
+      <h2 id="level-title"></h2>
+      <p id="level-desc">選一個難度</p>
       <div id="level-buttons" class="level-buttons"></div>
     </div>
   </div>
@@ -262,11 +269,11 @@
   <div id="leave-modal" class="modal hidden">
     <div class="modal-card leave-card">
       <div class="modal-pip" data-art="pip" data-mood="oops"></div>
-      <h2>Stop playing?</h2>
-      <p>不玩了嗎？這一局的分數不會留下來喔</p>
+      <h2>不玩了嗎？</h2>
+      <p>現在回首頁，這一局的分數不會留下來喔</p>
       <div class="leave-buttons">
-        <button id="leave-stay" class="big-btn green">▶ Keep playing 繼續玩</button>
-        <button id="leave-go" class="big-btn ghost">🏠 Go home 回首頁</button>
+        <button id="leave-stay" class="big-btn green">▶ 繼續玩</button>
+        <button id="leave-go" class="big-btn ghost">🏠 回首頁</button>
       </div>
     </div>
   </div>
@@ -274,13 +281,13 @@
   <!-- ============ SETTINGS ============ -->
   <div id="settings-modal" class="modal hidden">
     <div class="modal-card settings-card">
-      <button class="modal-close" data-close="settings-modal" aria-label="Close">✕</button>
-      <h2>Settings 設定</h2>
-      <label class="tg"><span class="tg-text"><b>🗣️ Read aloud</b><small>Pip 念題目和選項</small></span>
+      <button class="modal-close" data-close="settings-modal" aria-label="關閉">✕</button>
+      <h2>設定</h2>
+      <label class="tg"><span class="tg-text"><b>🗣️ 念出來</b><small>皮皮念題目和選項</small></span>
         <input id="set-voice" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
-      <label class="tg"><span class="tg-text"><b>🔔 Sounds</b><small>按鈕、答對、倒數的音效</small></span>
+      <label class="tg"><span class="tg-text"><b>🔔 音效</b><small>按鈕、答對、倒數的音效</small></span>
         <input id="set-sfx" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
-      <label class="tg"><span class="tg-text"><b>⏱️ Timer</b><small>關掉就慢慢想，不計時（答對固定得分）</small></span>
+      <label class="tg"><span class="tg-text"><b>⏱️ 計時</b><small>關掉就慢慢想，不計時（答對固定得分）</small></span>
         <input id="set-timer" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
     </div>
   </div>
@@ -303,7 +310,7 @@
   <!-- ============ PARENT GATE (modal) ============ -->
   <div id="gate-modal" class="modal hidden">
     <div class="modal-card">
-      <button class="modal-close" data-close="gate-modal" aria-label="Close">✕</button>
+      <button class="modal-close" data-close="gate-modal" aria-label="關閉">✕</button>
       <h2>🔒 大人專區</h2>
       <p>請回答以下問題以進入出題後台：</p>
       <p class="gate-question" id="gate-question">7 × 8 = ?</p>
@@ -339,6 +346,12 @@
           <button id="unlock-all" class="ghost-btn">🔓 全部解鎖</button>
           <button id="lock-all" class="ghost-btn">🔒 全部重新鎖上（鑰匙歸零）</button>
           <p class="hint">新的小遊戲一開始是鎖住的。任何遊戲拿到 ⭐⭐ 以上就得到一把鑰匙，一天最多兩把；鑰匙用來解鎖小朋友自己選的遊戲。</p>
+        </div>
+
+        <div class="card">
+          <h3>🔤 英文提示</h3>
+          <label class="tg"><span class="tg-text"><b>中文遊戲念完字，再念英文意思</b><small>例如「火」之後說 fire。關掉時只念中文，畫面上的英文小字也會收起來。</small></span>
+            <input id="set-enhint" type="checkbox" /><span class="tg-sw" aria-hidden="true"></span></label>
         </div>
 
         <div class="card">
@@ -429,29 +442,29 @@
     </div>
   </section>
 
-  <script src="js/zh-data.js?v=20261213b"></script>
-  <script src="js/seed.js?v=20261213b"></script>
-  <script src="js/store.js?v=20261213b"></script>
-  <script src="js/art.js?v=20261213b"></script>
-  <script src="js/voice-clips.js?v=20261213b"></script>
-  <script src="js/audio.js?v=20261213b"></script>
-  <script src="js/voice.js?v=20261213b"></script>
-  <script src="js/confetti.js?v=20261213b"></script>
-  <script src="js/results.js?v=20261213b"></script>
-  <script src="js/game.js?v=20261213b"></script>
-  <script src="js/write.js?v=20261213b"></script>
-  <script src="js/mini.js?v=20261213b"></script>
-  <script src="js/build.js?v=20261213b"></script>
-  <script src="js/whack.js?v=20261213b"></script>
-  <script src="js/match.js?v=20261213b"></script>
-  <script src="js/bingo.js?v=20261213b"></script>
-  <script src="js/order.js?v=20261213b"></script>
-  <script src="js/morph.js?v=20261213b"></script>
-  <script src="js/flash.js?v=20261213b"></script>
-  <script src="js/hunt.js?v=20261213b"></script>
-  <script src="js/garden.js?v=20261213b"></script>
-  <script src="js/prizes.js?v=20261213b"></script>
-  <script src="js/editor.js?v=20261213b"></script>
-  <script src="js/main.js?v=20261213b"></script>
+  <script src="js/zh-data.js?v=20261213d"></script>
+  <script src="js/seed.js?v=20261213d"></script>
+  <script src="js/store.js?v=20261213d"></script>
+  <script src="js/art.js?v=20261213d"></script>
+  <script src="js/voice-clips.js?v=20261213d"></script>
+  <script src="js/audio.js?v=20261213d"></script>
+  <script src="js/voice.js?v=20261213d"></script>
+  <script src="js/confetti.js?v=20261213d"></script>
+  <script src="js/results.js?v=20261213d"></script>
+  <script src="js/game.js?v=20261213d"></script>
+  <script src="js/write.js?v=20261213d"></script>
+  <script src="js/mini.js?v=20261213d"></script>
+  <script src="js/build.js?v=20261213d"></script>
+  <script src="js/whack.js?v=20261213d"></script>
+  <script src="js/match.js?v=20261213d"></script>
+  <script src="js/bingo.js?v=20261213d"></script>
+  <script src="js/order.js?v=20261213d"></script>
+  <script src="js/morph.js?v=20261213d"></script>
+  <script src="js/flash.js?v=20261213d"></script>
+  <script src="js/hunt.js?v=20261213d"></script>
+  <script src="js/garden.js?v=20261213d"></script>
+  <script src="js/prizes.js?v=20261213d"></script>
+  <script src="js/editor.js?v=20261213d"></script>
+  <script src="js/main.js?v=20261213d"></script>
 </body>
 </html>

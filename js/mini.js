@@ -16,7 +16,11 @@ window.Mini = (function () {
     Sfx.resume();
     Game.stop();
     current = mod;
-    el.title.textContent = title;
+    Store.takeRoundChars();          // a fresh list of characters met this round
+    // the kid side is Chinese: "🔨 Whack-a-Char 打地鼠" shows as "🔨 打地鼠"
+    const zh = (String(title).match(/[\u3400-\u9fff][\u3400-\u9fff\s]*/) || [''])[0].trim();
+    const lead = (String(title).match(/^[^\w\u3400-\u9fff]+/) || [''])[0];
+    el.title.textContent = zh ? lead + zh : title;
     el.stage.innerHTML = '';
     el.stage.className = 'mini-stage';
     renderCoins();
@@ -60,5 +64,8 @@ window.Mini = (function () {
   // a small progress pill "3 / 8" and a big "Next" button, shared look
   function progress(i, n) { return '<div class="mini-progress">' + i + ' / ' + n + '</div>'; }
 
-  return { open, stop, later, finish, h, sample, progress, renderCoins, stage: () => el.stage };
+  // the small English meaning next to a Chinese word — only when grown-ups turn it on
+  function hint(w) { return (w && Store.getSettings().enHint) ? ' ' + w : ''; }
+
+  return { open, stop, later, finish, h, sample, progress, renderCoins, hint, stage: () => el.stage };
 })();

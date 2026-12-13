@@ -30,10 +30,10 @@ window.Match = (function () {
     const stage = Mini.open(api, '🃏 Memory Match 翻牌配對');
     const cols = pairs === 10 ? 5 : 4;
     stage.innerHTML = `
-      <div class="mini-head"><div class="mini-progress"><span class="match-done">0</span> / ${pairs} pairs</div>
-        <div class="pill"><span class="match-moves">0</span> flips</div></div>
+      <div class="mini-head"><div class="mini-progress"><span class="match-done">0</span> / ${pairs} 對</div>
+        <div class="pill">翻了 <span class="match-moves">0</span> 次</div></div>
       <div class="match-grid cols-${cols}"></div>
-      <div class="mini-msg match-msg">Find the character and its picture! 找出字和圖</div>`;
+      <div class="mini-msg match-msg">把字和圖配成一對！</div>`;
     ui = {
       grid: stage.querySelector('.match-grid'), done: stage.querySelector('.match-done'),
       moves: stage.querySelector('.match-moves'), msg: stage.querySelector('.match-msg')
@@ -86,7 +86,7 @@ window.Match = (function () {
     const score = Math.max(100, pairs * 200 - (moves - pairs) * 25);
     Mini.finish({
       packId: 'zh-match', correct: pairs, total: pairs, score, stars,
-      line: `You matched ${pairs} pairs in ${moves} flips`,
+      line: `翻了 ${moves} 次，配好 ${pairs} 對`,
       replay: () => open(level)
     });
   }

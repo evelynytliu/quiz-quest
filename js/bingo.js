@@ -26,15 +26,15 @@ window.Bingo = (function () {
 
     const stage = Mini.open(api, '🎱 Bingo 賓果');
     stage.innerHTML = `
-      <div class="mini-head"><div class="mini-progress">🏆 <span class="bingo-lines">0</span> / ${need} lines</div>
-        <div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head"><div class="mini-progress">🏆 <span class="bingo-lines">0</span> / ${need} 條線</div>
+        <div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="bingo-call">
         <span class="bingo-call-pic"></span>
         <span class="bingo-call-txt">Listen… 聽好囉</span>
-        <button class="speak-btn bingo-say" type="button">🔊 Hear it again</button>
+        <button class="speak-btn bingo-say" type="button">🔊 再聽一次</button>
       </div>
       <div class="bingo-board size-${size}"></div>
-      <div class="mini-msg bingo-msg">Tap the character you hear! 聽到什麼就蓋什麼</div>
+      <div class="mini-msg bingo-msg">聽到什麼字，就蓋什麼字！</div>
       <div class="bingo-banner hidden">BINGO!</div>`;
     ui = {
       lines: stage.querySelector('.bingo-lines'), score: stage.querySelector('.mini-score'),
@@ -76,7 +76,7 @@ window.Bingo = (function () {
       cell.classList.add('shake');
       Mini.later(() => cell.classList.remove('shake'), 400);
       Store.noteChar(cur().ch, false);
-      ui.msg.textContent = 'That one is ' + board[i].ch + '. Listen again! 再聽一次';
+      ui.msg.textContent = '那是「' + board[i].ch + '」，再聽一次！';
       Mini.later(sayCall, 400);
       return;
     }
@@ -122,7 +122,7 @@ window.Bingo = (function () {
     const total = right + wrongs;
     Mini.finish({
       packId: 'zh-bingo', correct: right, total: Math.max(total, 1), score,
-      line: `${lines} line${lines === 1 ? '' : 's'} of Bingo · ${right} stamps, ${wrongs} slips`,
+      line: `連成 ${lines} 條線 · 蓋對 ${right} 個，蓋錯 ${wrongs} 個`,
       stars: wrongs === 0 ? 3 : wrongs <= 2 ? 2 : 1,
       replay: () => open(level)
     });

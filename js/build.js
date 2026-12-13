@@ -22,7 +22,7 @@ window.Builder = (function () {
     idx = 0; score = 0; correct = 0;
     const stage = Mini.open(api, '🧩 Character Builder 拼字');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="build-card">
         <div class="build-goal">
           <span class="build-pic"></span>
@@ -35,7 +35,7 @@ window.Builder = (function () {
         <div class="mini-msg build-msg"></div>
       </div>
       <div class="build-parts"></div>
-      <button class="big-btn green mini-next hidden" type="button">Next ▶</button>`;
+      <button class="big-btn green mini-next hidden" type="button">下一個 ▶</button>`;
     ui = {
       prog: stage.querySelector('.mini-progress'), score: stage.querySelector('.mini-score'),
       pic: stage.querySelector('.build-pic'), ghost: stage.querySelector('.build-ghost'),
@@ -74,7 +74,7 @@ window.Builder = (function () {
     ui.slots.classList.remove('hidden');
     ui.next.classList.add('hidden');
     renderSlots();
-    setMsg('Tap the pieces that make ' + b.ch + '! 找出拼成「' + b.ch + '」的字');
+    setMsg('找出拼成「' + b.ch + '」的小塊！');
 
     // pieces: the right ones plus a few red herrings
     const extra = level === 1 ? 2 : level === 2 ? 3 : 4;
@@ -145,7 +145,7 @@ window.Builder = (function () {
       slots = b.parts.slice();
       renderSlots();
       ui.slots.classList.add('swap');
-      setMsg('Right pieces — let me swap them round! 換個位置');
+      setMsg('小塊對了，換個位置試試！');
       Mini.later(merge, 700);
     } else merge();
   }
@@ -180,7 +180,7 @@ window.Builder = (function () {
     misses++;
     Sfx.wrong();
     ui.slots.classList.add('shake');
-    setMsg(misses >= 2 ? '💡 The glowing pieces fit! 亮亮的就是對的' : 'Not quite — try other pieces! 再試試');
+    setMsg(misses >= 2 ? '💡 亮亮的就是對的！' : '不太對，換別的試試！');
     Mini.later(() => {
       ui.slots.classList.remove('shake');
       slots = slots.map(() => null);

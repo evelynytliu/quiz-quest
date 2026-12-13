@@ -50,15 +50,31 @@
     return escapeHtml(m[1]) + ' <span class="zh">' + escapeHtml(m[2]) + '</span>';
   }
   const enOnly = name => String(name).replace(/[^\x00-\x7f]+/g, '').trim();
+  // The kid side is Chinese; only the English games keep English names
+  // (with a small Chinese label so grown-ups and Pip can name them).
+  const ZH_NAME = { 'math-machine': '數學機器', science: '科學實驗室', english: '英文單字', world: '世界酷知識' };
+  window.packTitle = p => packTitle(p);
+  const zhPart = name => (String(name).match(/[\u3400-\u9fff][\u3400-\u9fff\s]*/) || [''])[0].trim();
+  function packTitle(p) {                      // what Pip calls the game, in Chinese
+    return zhPart(p.name) || ZH_NAME[p.id] || p.name;
+  }
+  function packCardName(p) {
+    if (p.lang === 'zh' || p.id === 'math-machine') {
+      const en = enOnly(p.name);
+      return '<span class="zh">' + escapeHtml(packTitle(p)) + '</span>'
+        + (en ? '<small class="en-sub">' + escapeHtml(en) + '</small>' : '');
+    }
+    return escapeHtml(p.name) + (ZH_NAME[p.id] ? '<small class="zh-sub">' + escapeHtml(ZH_NAME[p.id]) + '</small>' : '');
+  }
 
   // one line under each game's name on the home screen
   const SUBS = {
-    'zh-quest': '👂 listen & tap', 'zh-words': '👂 two-character words', 'zh-sentences': '😜 funny sentences',
-    'zh-write': '✍️ trace & learn', 'zh-build': '🧩 snap pieces together', 'zh-whack': '🔨 bop the right one',
-    'zh-twins': '👀 spot the difference', 'zh-match': '🃏 flip & match', 'zh-bingo': '🎱 3 in a row',
-    'zh-order': '🧱 put words in order', 'zh-morph': '🏺 pictures become words', 'zh-flash': '⚡ look, then write',
-    'zh-hunt': '🔍 find the hidden ones', 'zh-count': '🔢 how many?', 'zh-opposites': '↔️ big ↔ small',
-    'zh-garden': '🌱 water your words'
+    'zh-quest': '👂 聽聽看，點一點', 'zh-words': '👂 兩個字的詞', 'zh-sentences': '😜 好笑的短句',
+    'zh-write': '✍️ 一筆一畫寫', 'zh-build': '🧩 把字拼起來', 'zh-whack': '🔨 打中對的字',
+    'zh-twins': '👀 找出不一樣', 'zh-match': '🃏 翻牌配對', 'zh-bingo': '🎱 連成一條線',
+    'zh-order': '🧱 排出一句話', 'zh-morph': '🏺 圖畫變成字', 'zh-flash': '⚡ 看一眼再寫',
+    'zh-hunt': '🔍 找出藏起來的字', 'zh-count': '🔢 有幾個？', 'zh-opposites': '↔️ 大 ↔ 小',
+    'zh-garden': '🌱 幫字澆水', 'math-machine': '🤖 加減法，玩不完'
   };
 
   /* ---------- home ---------- */
@@ -69,6 +85,15 @@
     document.getElementById('home-coins').textContent = coins;
     // wiggle the prize button when there's an egg waiting to be opened
     document.getElementById('open-prizes').classList.toggle('ready', coins >= Prizes.EGG_COST);
+
+    // the day's main job, writing, sits first and biggest
+    const wq = Store.getQuests().find(q => q.id === 'write');
+    if (wq) {
+      document.getElementById('open-write').classList.toggle('done', wq.done);
+      document.getElementById('write-cta-title').textContent = wq.done ? '今天的字寫完了！' : '今天寫三個字';
+      document.getElementById('write-cta-sub').textContent = wq.done ? '還想寫？再多寫幾個 🌟' : '寫完送一把鑰匙 🔑';
+      document.getElementById('write-cta-prog').textContent = wq.done ? '✅' : wq.prog + ' / ' + wq.goal;
+    }
 
     // today's quests + play streak
     const rows = document.getElementById('quest-rows');
@@ -82,7 +107,7 @@
       rows.appendChild(row);
     });
     const streak = Store.getPlayStreak();
-    document.getElementById('quest-streak').textContent = streak >= 2 ? ` · 🔥 ${streak} days` : '';
+    document.getElementById('quest-streak').textContent = streak >= 2 ? ` · 🔥 連續 ${streak} 天` : '';
 
     // two labeled shelves — Chinese games and English games look different
     // so a pre-reader can tell them apart at a glance
@@ -102,10 +127,10 @@
     document.getElementById('home-keys').textContent = keys;
     const left = Store.keysLeftToday();
     document.getElementById('key-msg').textContent = keys
-      ? '👆 Tap a locked game to open it! 點鎖住的遊戲就能打開'
+      ? '👆 點鎖住的遊戲，就能打開！'
       : left > 0
-        ? 'Get ⭐⭐ in any game to earn a key 任何遊戲拿兩顆星就有鑰匙 (' + left + ' more today)'
-        : 'No more keys today — come back tomorrow! 今天的鑰匙拿完了，明天再來';
+        ? '任何遊戲拿到 ⭐⭐，就有一把鑰匙（今天還可以拿 ' + left + ' 把）'
+        : '今天的鑰匙拿完了，明天再來！';
 
     Store.getPacks().forEach(p => {
       const count = Store.countFor(p.id);
@@ -113,17 +138,17 @@
       const lang = p.lang === 'zh' ? 'zh' : 'en';
       const card = document.createElement('button');
       card.className = 'pack-card ' + (p.color || 'a1') + (lang === 'zh' ? ' zh-card' : '');
-      let sub = SUBS[p.id] || (p.generated ? '∞ endless' : count + ' question' + (count === 1 ? '' : 's'));
-      if (p.id === 'zh-garden') sub = plants ? `🌱 ${plants} plants` + (thirsty ? ` · 💧 ${thirsty} thirsty` : '') : sub;
+      let sub = SUBS[p.id] || (p.generated ? '∞ 玩不完' : count + ' 題');
+      if (p.id === 'zh-garden') sub = plants ? `🌱 ${plants} 株` + (thirsty ? ` · 💧 ${thirsty} 株口渴` : '') : sub;
       const best = Store.getBest(p.id);
       card.innerHTML = `<span class="p-emoji">${ART.packIcon(p.id) || escapeHtml(p.emoji || '❓')}</span>
-        <span class="p-name">${packNameHtml(p.name)}</span>
+        <span class="p-name">${packCardName(p)}</span>
         <span class="p-count">${sub}${best ? ' · 🏅' + best : ''}</span>`;
       if (p.id === 'zh-garden' && thirsty) card.classList.add('thirsty');
       if (Store.isLocked(p.id)) {
         card.classList.add('locked');
         if (keys > 0) card.classList.add('unlockable');
-        card.querySelector('.p-count').textContent = keys > 0 ? '🔑 tap to unlock 點我解鎖' : '🔒 needs a key 要一把鑰匙';
+        card.querySelector('.p-count').textContent = keys > 0 ? '🔑 點我解鎖' : '🔒 要一把鑰匙';
         const lock = document.createElement('span');
         lock.className = 'p-lock'; lock.textContent = keys > 0 ? '🔓' : '🔒';
         card.appendChild(lock);
@@ -137,7 +162,9 @@
 
   function heroLine() {
     const cur = Store.getCurrentPlayer();
-    return cur ? `Hi ${cur}! Pick a game and let's play!` : "Hi! I'm Pip. Pick a game and let's play!";
+    const w = Store.getQuests().find(q => q.id === 'write');
+    const ask = w && !w.done ? '今天要不要寫三個字？' : '今天想玩什麼？';
+    return cur ? `嗨，${cur}！${ask}` : `嗨！我是皮皮。${ask}`;
   }
   // Pip says hello; his face talks while he speaks
   function sayHero() {
@@ -145,13 +172,14 @@
     const pip = document.getElementById('hero-pip');
     const bubble = document.querySelector('.bubble');
     setPip(pip, 'talk');
-    Sfx.speak(heroLine(), on => {
+    Sfx.speakZh(heroLine(), on => {
       if (bubble) bubble.classList.toggle('reading', on);
       if (!on) setPip(pip, 'happy');
     });
     Sfx.whenIdle(() => { setPip(pip, 'happy'); if (bubble) bubble.classList.remove('reading'); }, 8000);
   }
   document.getElementById('hero-say').addEventListener('click', () => { Sfx.tap(); sayHero(); });
+  document.getElementById('open-write').addEventListener('click', () => { Sfx.resume(); Sfx.tap(); Writer.open(); });
   document.getElementById('hero-pip').addEventListener('click', () => { Sfx.pop(); sayHero(); });
 
   /* ---------- unlocking ----------
@@ -165,21 +193,21 @@
       Sfx.tap();
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       const left = Store.keysLeftToday();
-      document.getElementById('key-msg').textContent = '🔒 ' + pack.name + ' — ' + (g.desc || '')
-        + (left > 0 ? ' Get ⭐⭐ in any game for a key!' : ' No more keys today, try tomorrow!');
-      Sfx.speak(enOnly(pack.name) + '. ' + (g.desc || '')
-        + (left > 0 ? ' Get two stars in any game to earn a key!' : ' Come back tomorrow for more keys!'));
+      document.getElementById('key-msg').textContent = '🔒 ' + packTitle(pack) + '：' + (g.desc || '')
+        + (left > 0 ? ' 任何遊戲拿到 ⭐⭐ 就有鑰匙！' : ' 今天的鑰匙拿完了，明天再來！');
+      Sfx.speakZh(packTitle(pack) + '。' + (g.desc || '')
+        + (left > 0 ? '任何遊戲拿到兩顆星，就有一把鑰匙喔！' : '明天再來拿鑰匙吧！'));
       return;
     }
     if (!Store.unlockGame(pack.id)) return;
     unlocking = true;
     card.classList.add('unlocking');
     card.querySelector('.p-lock').textContent = '🔓';
-    card.querySelector('.p-count').textContent = '✨ Unlocked! 解鎖了！';
+    card.querySelector('.p-count').textContent = '✨ 解鎖了！';
     Sfx.fanfare(); Sfx.coin();
     Confetti.burst(80, card.getBoundingClientRect().top + 60);
     Confetti.emojiBurst(['🔑', '✨', '🌟'], 16);
-    Sfx.speak('Unlocked! ' + enOnly(pack.name) + '!');
+    Sfx.speakZh('解鎖了！' + packTitle(pack) + '！');
     setTimeout(() => { unlocking = false; renderHome(); launchPack(pack.id); }, 1500);
   }
 
@@ -188,37 +216,37 @@
      how to start it. Quiz-engine games build a question list; mini-games
      open their own module. */
   const LEVELS = {
-    quest: [['🐣 First Words', '14 easy words 入門字'], ['🦊 More Words', '40 words 更多字'], ['🐉 Word Master', 'all the words 全部的字']],
-    words: [['🐣 First Words', '15 easy words 入門詞'], ['🦊 More Words', '35 words 更多詞'], ['🐉 Word Master', 'all 59 words 全部的詞']],
-    sents: [['🐣 First Sentences', '22 easy ones 入門句'], ['🦊 More Sentences', '53 sentences 更多句'], ['🐉 Sentence Master', 'all 80 句子大師']],
-    math: [['🐣 Easy', 'small numbers'], ['🦊 Medium', '3-digit, no carrying'], ['🐉 Challenge', 'carrying & borrowing']],
-    build: [['🐣 Two Pieces', '日＋月＝明 簡單的字'], ['🦊 More Pieces', 'trickier characters 更多字'], ['🐉 Three Pieces', '木木木＝森 三塊拼一起']],
-    whack: [['🐣 Slow Moles', 'easy words, slow 慢慢來'], ['🦊 Quick Moles', 'more words, faster 快一點'], ['🐉 Speedy Moles', 'all words, fast! 超快']],
-    twins: [['🐣 Easy Twins', '4 tiles, big differences 明顯的'], ['🦊 Tricky Twins', '4 tiles, look closely 仔細看'], ['🐉 Eagle Eyes', '6 tiles, tiny differences 超像的']],
-    match: [['🐣 6 Pairs', 'characters & pictures 字配圖'], ['🦊 8 Pairs', 'more characters 更多字'], ['🐉 10 Pairs', 'two-character words 詞語配圖']],
-    bingo: [['🐣 3 × 3', 'hear it, see a picture 有圖提示'], ['🦊 4 × 4', 'bigger board 更大的板'], ['🐉 4 × 4 by ear', 'no picture hints 只用耳朵聽']],
-    order: [['🐣 3 Blocks', 'short sentences 短短的句子'], ['🦊 3–4 Blocks', 'longer ones 長一點'], ['🐉 4–5 Blocks', 'the silliest sentences 最長的']],
-    flash: [['🐣 Simple Shapes', '1–3 strokes 筆畫少'], ['🦊 Medium Shapes', '4–6 strokes 中等'], ['🐉 Tricky Shapes', '7+ strokes 筆畫多']],
-    hunt: [['🐣 Small Crowd', '20 characters 少少的'], ['🦊 Big Crowd', '30 characters 多一點'], ['🐉 Twins Hiding', 'look-alikes mixed in 混進雙胞胎']],
-    count: [['🐣 Up to 3', '一、兩、三 數到三'], ['🦊 Up to 5', 'more things 數到五'], ['🐉 Up to 9', 'lots of things 數到九']],
-    opposites: [['🐣 First Pairs', '大小 上下 冷熱 入門'], ['🦊 More Pairs', '左右 快慢 男女 更多'], ['🐉 All Pairs', 'every opposite 全部的']]
+    quest: [['🐣 入門字', '14 個簡單的字'], ['🦊 更多字', '40 個字'], ['🐉 認字大師', '全部的字']],
+    words: [['🐣 入門詞', '15 個簡單的詞'], ['🦊 更多詞', '35 個詞'], ['🐉 詞語大師', '全部 59 個詞']],
+    sents: [['🐣 入門句', '22 句簡單的'], ['🦊 更多句', '53 句'], ['🐉 句子大師', '全部 80 句']],
+    math: [['🐣 簡單', '小小的數字'], ['🦊 中等', '三位數，不用進位'], ['🐉 挑戰', '要進位、借位']],
+    build: [['🐣 兩塊拼', '日＋月＝明'], ['🦊 更多字', '難一點的字'], ['🐉 三塊拼', '木木木＝森']],
+    whack: [['🐣 慢慢地鼠', '簡單的字，慢慢來'], ['🦊 快快地鼠', '更多字，快一點'], ['🐉 超快地鼠', '全部的字，超快！']],
+    twins: [['🐣 簡單雙胞胎', '4 格，差很多'], ['🦊 有點像', '4 格，要仔細看'], ['🐉 老鷹眼睛', '6 格，超像的']],
+    match: [['🐣 6 對', '字配圖'], ['🦊 8 對', '更多字'], ['🐉 10 對', '詞語配圖']],
+    bingo: [['🐣 3 × 3', '有圖片提示'], ['🦊 4 × 4', '更大的板'], ['🐉 只用耳朵', '4 × 4，沒有圖片']],
+    order: [['🐣 3 塊', '短短的句子'], ['🦊 3–4 塊', '長一點'], ['🐉 4–5 塊', '最長的句子']],
+    flash: [['🐣 筆畫少', '1–3 畫'], ['🦊 中等', '4–6 畫'], ['🐉 筆畫多', '7 畫以上']],
+    hunt: [['🐣 少少的', '20 個字'], ['🦊 多一點', '30 個字'], ['🐉 雙胞胎躲起來', '混進很像的字']],
+    count: [['🐣 數到三', '一、兩、三'], ['🦊 數到五', '更多東西'], ['🐉 數到九', '好多東西']],
+    opposites: [['🐣 入門', '大小、上下、冷熱'], ['🦊 更多', '左右、快慢、男女'], ['🐉 全部', '所有的相反詞']]
   };
   const quiz = gen => level => { Game.stop(); Game.start(gen.id, gen.make(level, ROUND_SIZE)); };
   const GAMES = {
-    'math-machine': { levels: LEVELS.math, desc: 'How tricky do you want it?', start: level => { Game.stop(); Game.start('math-machine', Store.generateMath(level, ROUND_SIZE)); } },
-    'zh-quest':     { levels: LEVELS.quest, desc: 'Listen, look, and tap — no reading needed!', start: quiz({ id: 'zh-quest', make: Store.generateZh }) },
-    'zh-words':     { levels: LEVELS.words, desc: 'Listen, look, and tap — no reading needed!', start: quiz({ id: 'zh-words', make: Store.generateZhWords }) },
-    'zh-sentences': { levels: LEVELS.sents, desc: 'Funny little sentences — listen, giggle, and tap!', start: quiz({ id: 'zh-sentences', make: Store.generateZhSentences }) },
-    'zh-twins':     { levels: LEVELS.twins, desc: 'Three are the same, one is different. Find it!', start: quiz({ id: 'zh-twins', make: Store.generateTwins }) },
-    'zh-count':     { levels: LEVELS.count, desc: 'Count the things and pick the right words!', start: quiz({ id: 'zh-count', make: Store.generateCount }) },
-    'zh-opposites': { levels: LEVELS.opposites, desc: 'Hear a word, tap its opposite!', start: quiz({ id: 'zh-opposites', make: Store.generateOpposites }) },
-    'zh-build':     { levels: LEVELS.build, desc: 'Snap pieces together to build a character!', start: level => Builder.open(level) },
-    'zh-whack':     { levels: LEVELS.whack, desc: 'Hear a word, bop the mole holding it!', start: level => Whack.open(level) },
-    'zh-match':     { levels: LEVELS.match, desc: 'Flip cards to match characters with pictures!', start: level => Match.open(level) },
-    'zh-bingo':     { levels: LEVELS.bingo, desc: 'Hear a word, stamp it. Three in a row wins!', start: level => Bingo.open(level) },
-    'zh-order':     { levels: LEVELS.order, desc: 'Put the word blocks in order to build the sentence!', start: level => Order.open(level) },
-    'zh-flash':     { levels: LEVELS.flash, desc: 'Look carefully, then write it from memory!', start: level => Flash.open(level) },
-    'zh-hunt':      { levels: LEVELS.hunt, desc: 'Characters are hiding in the crowd. Find them all!', start: level => Hunt.open(level) },
+    'math-machine': { levels: LEVELS.math, desc: '要多難呢？', start: level => { Game.stop(); Game.start('math-machine', Store.generateMath(level, ROUND_SIZE)); } },
+    'zh-quest':     { levels: LEVELS.quest, desc: '聽一聽、看一看，點出來！', start: quiz({ id: 'zh-quest', make: Store.generateZh }) },
+    'zh-words':     { levels: LEVELS.words, desc: '聽一聽、看一看，點出來！', start: quiz({ id: 'zh-words', make: Store.generateZhWords }) },
+    'zh-sentences': { levels: LEVELS.sents, desc: '好笑的短句，聽完點出來！', start: quiz({ id: 'zh-sentences', make: Store.generateZhSentences }) },
+    'zh-twins':     { levels: LEVELS.twins, desc: '有一個不一樣，找出來！', start: quiz({ id: 'zh-twins', make: Store.generateTwins }) },
+    'zh-count':     { levels: LEVELS.count, desc: '數一數有幾個，選出對的說法！', start: quiz({ id: 'zh-count', make: Store.generateCount }) },
+    'zh-opposites': { levels: LEVELS.opposites, desc: '聽到一個字，點它的相反！', start: quiz({ id: 'zh-opposites', make: Store.generateOpposites }) },
+    'zh-build':     { levels: LEVELS.build, desc: '把小塊拼起來，變成一個字！', start: level => Builder.open(level) },
+    'zh-whack':     { levels: LEVELS.whack, desc: '聽到哪個字，就打拿著它的地鼠！', start: level => Whack.open(level) },
+    'zh-match':     { levels: LEVELS.match, desc: '翻開卡片，把字和圖配成一對！', start: level => Match.open(level) },
+    'zh-bingo':     { levels: LEVELS.bingo, desc: '聽到就蓋章，連成一條線就贏了！', start: level => Bingo.open(level) },
+    'zh-order':     { levels: LEVELS.order, desc: '把詞語積木排好，變成一句話！', start: level => Order.open(level) },
+    'zh-flash':     { levels: LEVELS.flash, desc: '仔細看，再憑記憶寫出來！', start: level => Flash.open(level) },
+    'zh-hunt':      { levels: LEVELS.hunt, desc: '字躲在人群裡，全部找出來！', start: level => Hunt.open(level) },
     'zh-morph':     { start: () => Morph.open() },
     'zh-write':     { start: () => Writer.open() },
     'zh-garden':    { start: () => Garden.open() }
@@ -261,8 +289,8 @@
     try { localStorage.setItem(LAST_LEVEL_KEY, JSON.stringify(lastLevel)); } catch (e) {}
   }
   function openLevels(pack, g) {
-    document.getElementById('level-title').innerHTML = escapeHtml(pack.emoji) + ' ' + packNameHtml(pack.name);
-    document.getElementById('level-desc').textContent = g.desc || 'Pick a level';
+    document.getElementById('level-title').innerHTML = escapeHtml(pack.emoji) + ' ' + escapeHtml(packTitle(pack));
+    document.getElementById('level-desc').textContent = g.desc || '選一個難度';
     const box = document.getElementById('level-buttons');
     box.innerHTML = '';
     g.levels.forEach((lv, i) => {
@@ -281,9 +309,9 @@
     document.getElementById('level-modal').classList.remove('hidden');
     // Pip reads the question and each level, lighting up the one he's on
     const btns = [...box.children];
-    const items = [{ text: g.desc || 'Pick a level', lang: 'en' }, { gap: 250 }];
+    const items = [{ text: g.desc || '選一個難度', lang: 'zh' }, { gap: 250 }];
     g.levels.forEach((lv, i) => {
-      items.push({ text: enOnly(lv[0]), lang: 'en',
+      items.push({ text: lv[0].replace(/^[^\u3400-\u9fff\w]+/, ''), lang: 'zh',
         onStart: () => btns[i] && btns[i].classList.add('reading'),
         onEnd: () => btns[i] && btns[i].classList.remove('reading') }, { gap: 200 });
     });
@@ -406,7 +434,7 @@
     if (current !== 'quiz' && current !== 'mini') { goHome(); return; }
     if (current === 'quiz') Game.pause();
     document.getElementById('leave-modal').classList.remove('hidden');
-    Sfx.speak('Stop playing?');
+    Sfx.speakZh('不玩了嗎？');
   }
   function stayInGame() {
     Sfx.tap();
@@ -420,21 +448,23 @@
   /* ---------- settings ---------- */
   function applySettings() {
     const st = Store.getSettings();
-    Sfx.configure({ voice: st.voice, sfx: st.sfx });
+    Sfx.configure({ voice: st.voice, sfx: st.sfx, enHint: st.enHint });
+    document.body.classList.toggle('en-hint', !!st.enHint);
     document.getElementById('set-voice').checked = !!st.voice;
     document.getElementById('set-sfx').checked = !!st.sfx;
     document.getElementById('set-timer').checked = !!st.timer;
+    document.getElementById('set-enhint').checked = !!st.enHint;
   }
   document.getElementById('open-settings').addEventListener('click', () => {
     Sfx.tap(); applySettings();
     document.getElementById('settings-modal').classList.remove('hidden');
   });
-  [['set-voice', 'voice'], ['set-sfx', 'sfx'], ['set-timer', 'timer']].forEach(([id, key]) => {
+  [['set-voice', 'voice'], ['set-sfx', 'sfx'], ['set-timer', 'timer'], ['set-enhint', 'enHint']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', e => {
       Store.setSetting(key, e.target.checked);
       applySettings();
       Sfx.tap();
-      if (key === 'voice' && e.target.checked) Sfx.speak("Okay! I'll read to you.");
+      if (key === 'voice' && e.target.checked) Sfx.speakZh('好！我念給你聽。');
     });
   });
 
@@ -477,7 +507,7 @@
     if (!players.length) {
       const hint = document.createElement('span');
       hint.className = 'player-hint';
-      hint.textContent = 'Add your name →';
+      hint.textContent = '加上你的名字 →';
       list.appendChild(hint);
     }
     players.forEach(name => {
@@ -485,7 +515,7 @@
       chip.type = 'button';
       chip.className = 'player-chip' + (name === current ? ' active' : '');
       const nm = document.createElement('span'); nm.className = 'pc-name'; nm.textContent = name;
-      const x = document.createElement('span'); x.className = 'pc-x'; x.textContent = '✕'; x.title = 'Remove';
+      const x = document.createElement('span'); x.className = 'pc-x'; x.textContent = '✕'; x.title = '移除';
       chip.appendChild(nm); chip.appendChild(x);
       chip.addEventListener('click', () => { Sfx.tap(); Store.setCurrentPlayer(name); renderPlayers(); renderHome(); });
       x.addEventListener('click', e => {

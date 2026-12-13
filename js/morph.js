@@ -47,7 +47,7 @@ window.Morph = (function () {
     idx = 0; score = 0; correct = 0;
     const stage = Mini.open(api, '🏺 Ancient Pictures 象形變身');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, items.length)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="morph-card">
         <div class="morph-stage">
           <div class="morph-layer morph-emoji"></div>
@@ -57,7 +57,7 @@ window.Morph = (function () {
         <div class="mini-msg morph-msg"></div>
       </div>
       <div class="morph-opts"></div>
-      <button class="big-btn green mini-next hidden" type="button">Next ▶</button>`;
+      <button class="big-btn green mini-next hidden" type="button">下一個 ▶</button>`;
     ui = {
       prog: stage.querySelector('.mini-progress'), score: stage.querySelector('.mini-score'),
       stage: stage.querySelector('.morph-stage'), emoji: stage.querySelector('.morph-emoji'),
@@ -80,7 +80,7 @@ window.Morph = (function () {
     ui.ancient.innerHTML = svg(w.ch);
     ui.modern.textContent = w.ch;
     ui.next.classList.add('hidden');
-    ui.msg.textContent = 'Long ago, people drew this. Which character did it become? 這個古代的圖變成哪個字？';
+    ui.msg.textContent = '很久以前，人們這樣畫。它後來變成哪個字？';
     const others = Mini.sample(CHARS.filter(c => c !== w.ch), 2);
     const opts = Store.shuffle([w.ch].concat(others));
     ui.opts.innerHTML = '';
@@ -92,7 +92,7 @@ window.Morph = (function () {
       ui.opts.appendChild(b);
     });
     Sfx.stopSpeak();
-    Mini.later(() => Sfx.speak('Which character is this?'), 200);
+    Mini.later(() => Sfx.speakZh('它後來變成哪個字？'), 200);
   }
 
   function answer(ch, btn) {
@@ -110,7 +110,7 @@ window.Morph = (function () {
     if (right) { correct++; score += 1000; Sfx.correct(); Confetti.burst(50, window.innerHeight * 0.4); }
     else Sfx.wrong();
     ui.score.textContent = score;
-    ui.msg.textContent = (right ? '🌟 Yes! ' : '👀 It was ') + w.ch + ' — watch it change! 看它變身';
+    ui.msg.textContent = (right ? '🌟 答對了！是「' : '👀 是「') + w.ch + '」，看它變身！';
     // the transformation: picture → ancient drawing → today's character
     ui.stage.className = 'morph-stage show-emoji';
     Mini.later(() => { ui.stage.className = 'morph-stage show-ancient'; }, 1100);

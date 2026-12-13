@@ -1,13 +1,16 @@
 Miles Quiz Quest · 錄音統計（node tools/build-voice.js script 產生）
 
-host          69 句     1494 字元
-glue           7 句       60 字元
+host           5 句      128 字元
+glue           2 句       19 字元
 praise         6 句       46 字元
 encourage      5 句       46 字元
-results        9 句      110 字元
 question     126 句     4914 字元
 option       249 句     1496 字元
-number       994 句    20931 字元
+zhHost       207 句     2231 字元
+zhGlue         4 句       10 字元
+zhPraise     160 句     1355 字元
+zhEncourage     5 句       21 字元
+zhNum       1000 句     4572 字元
 zhChar       166 句      166 字元
 gloss        298 句     3370 字元
 zhWord       239 句      658 字元
@@ -15,5 +18,5 @@ zhSent        80 句      385 字元
 zhPair        97 句      297 字元
 zhAsk         69 句      539 字元
 
-合計 2414 句、34512 字元（英文：字母＋空白，數字以英文單字計；中文：一個字算一個字元）
-　英文 1763 句；中文 651 句（key 以 zh: 開頭）
+合計 2420 句、16883 字元（不含選配的 gloss 英文小註解）
+　英文 393 句；中文 2027 句（key 以 zh: 開頭）

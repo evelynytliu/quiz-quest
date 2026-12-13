@@ -5,8 +5,8 @@
    Flow: pick a character -> watch the stroke order -> trace it yourself.
    Wrong strokes cost stars; finishing a character earns stars & coins. */
 window.Writer = (function () {
-  const FIRST_STAR_COINS = 6;   // finishing a character the first time
-  const REPEAT_COINS = 3;       // practising it again
+  const FIRST_STAR_COINS = 10;  // finishing a character the first time (writing pays best)
+  const REPEAT_COINS = 5;       // practising it again
 
   // what each character means, so we can say it aloud and show a friendly hint
   const META = {
@@ -164,7 +164,7 @@ window.Writer = (function () {
     const nameHead = document.createElement('div');
     nameHead.className = 'island-head';
     nameHead.innerHTML = '<span class="island-emoji">🌟</span>'
-      + '<span class="island-name">我的名字 My Name</span>'
+      + '<span class="island-name">我的名字</span>'
       + (mine.length ? '<span class="island-progress">🌟 '
           + mine.filter(c => (stars[c] || 0) >= 3).length + ' / ' + mine.length + '</span>' : '')
       + '<button type="button" class="name-edit" title="家長設定名字">✏️</button>';
@@ -194,7 +194,7 @@ window.Writer = (function () {
       const head = document.createElement('div');
       head.className = 'island-head';
       head.innerHTML = '<span class="island-emoji">' + island.emoji + '</span>'
-        + '<span class="island-name">' + island.name + '</span>'
+        + '<span class="island-name">' + island.name.replace(/\s*[A-Za-z].*$/, '') + '</span>'
         + '<span class="island-progress">🌟 ' + mastered + ' / ' + island.chars.length + '</span>';
       sec.appendChild(head);
       const trail = document.createElement('div');
@@ -246,7 +246,7 @@ window.Writer = (function () {
   function showNext(show) {
     if (!el.writeNext) return;
     const nx = nextChar();
-    el.writeNext.textContent = nx ? '▶ Next 下一個字：' + nx : '🏁 All done! 回地圖';
+    el.writeNext.textContent = nx ? '▶ 下一個字：' + nx : '🏁 全部寫完了！回地圖';
     el.writeNext.classList.toggle('hidden', !show);
   }
 
@@ -258,7 +258,7 @@ window.Writer = (function () {
     el.writePractice.classList.remove('hidden');
     const m = meta(ch);
     el.writeCharLabel.textContent = ch;
-    el.writeWord.textContent = m.en ? (m.pic ? m.pic + ' ' : '') + m.en : '⭐ 我的名字';
+    el.writeWord.textContent = m.en ? (m.pic || '') + Mini.hint(m.en) : '⭐ 我的名字';
     el.writeStars.textContent = starStr(Store.getWriteStars()[ch] || 0);
     el.writeTarget.innerHTML = '';
     wantQuiz = false;
@@ -282,7 +282,7 @@ window.Writer = (function () {
     mode = 'demo';
     showNext(false);
     try { writer.cancelQuiz(); } catch (e) {}
-    setMsg('👀 Watch how ' + current + ' is written — or just start tracing!');
+    setMsg('👀 看「' + current + '」怎麼寫，也可以直接開始寫！');
     writer.animateCharacter({
       onComplete: () => {
         // straight into tracing, no button needed
@@ -296,7 +296,7 @@ window.Writer = (function () {
     mode = 'quiz';
     showNext(false);
     writer.hideCharacter();
-    setMsg('✍️ Your turn — trace each stroke with your finger!');
+    setMsg('✍️ 換你了！用手指一筆一畫寫寫看');
     Sfx.speakZh(current);
     let misses = 0;                 // wrong strokes = fewer stars
     writer.quiz({
@@ -312,15 +312,19 @@ window.Writer = (function () {
         Store.addCoins(coins);
         Store.logWrite(current);
         const quest = Store.bumpQuest('write', 1);
+        // finishing today's writing quest also earns a key for a new game
+        const gotKey = quest.some(q => q.id === 'write') && Store.earnKey();
         Sfx.fanfare(); Sfx.coin();
         Confetti.burst(70, window.innerHeight * 0.4);
         if (grade === 3) Confetti.emojiBurst(['✨', '🌟'], 14);
         el.writeStars.textContent = starStr(n);
-        const praise = grade === 3 ? '🌟 Perfect writing! 完美！'
-          : grade === 2 ? '🎉 Great writing! 很棒！'
-          : '💪 Done! Write it again for more stars 再寫一次拿更多星！';
+        const praise = grade === 3 ? '🌟 寫得好完美！'
+          : grade === 2 ? '🎉 寫得很棒！'
+          : '💪 完成了！再寫一次可以拿更多星星';
         setMsg(praise + '  +💰' + coins
-          + (quest.length ? '  ·  🎯 Daily quest done! +💰' + quest[0].reward : ''));
+          + (quest.length ? '  ·  🎯 完成今日任務！+💰' + quest[0].reward : '')
+          + (gotKey ? '  ·  🔑 得到一把鑰匙！' : ''));
+        if (gotKey) setTimeout(() => { Sfx.coin(); Confetti.emojiBurst(['🔑', '✨'], 12); Sfx.speakZh('今天的三個字寫完了！送你一把鑰匙！'); }, 1600);
         const m = meta(current);
         Sfx.speakZhEn(current, m.en);
         renderCoins();
@@ -387,7 +391,16 @@ window.Writer = (function () {
     renderGrid();
   }
 
+  // can this character be practised here? (it lives on one of the islands)
+  function writable(ch) { return order().indexOf(ch) >= 0; }
+  // open straight onto one character, e.g. from the results screen
+  function openChar(ch) {
+    open();
+    if (writable(ch)) enter(ch);
+  }
+
   function open() {
+    Store.takeRoundChars();
     Sfx.resume();
     Game.stop();
     renderCoins();
@@ -422,5 +435,5 @@ window.Writer = (function () {
     });
   }
 
-  return { init, open, ensureEngine, ensureBase, ensureChar, charData };
+  return { init, open, openChar, writable, ensureEngine, ensureBase, ensureChar, charData };
 })();

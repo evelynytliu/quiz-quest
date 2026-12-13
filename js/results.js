@@ -13,8 +13,15 @@ window.Results = (function () {
     buddy: document.getElementById('result-buddy'),
     pip: document.getElementById('result-pip'),
     prizes: document.getElementById('go-prizes'),
-    key: document.getElementById('result-key')
+    key: document.getElementById('result-key'),
+    write: document.getElementById('write-these')
   };
+  let writeCh = '';
+  if (el.write) el.write.addEventListener('click', () => {
+    if (!writeCh) return;
+    Sfx.tap();
+    Writer.openChar(writeCh);
+  });
   let replayFn = null;
   let lastPack = '';
 
@@ -33,22 +40,22 @@ window.Results = (function () {
     for (let i = 0; i < stars; i++) setTimeout(() => Sfx.fx('sparkle'), 300 + i * 250);
     if (el.pip) setPip(el.pip, stars === 3 ? 'cheer' : stars === 2 ? 'happy' : 'wave');
 
-    const titles = stars === 3 ? ['Quiz Champion!', 'Incredible!', 'Perfect brain!']
-      : stars === 2 ? ['Great job!', 'Well done!', 'So good!']
-      : ['Good try!', 'Keep practising!', 'Nice effort!'];
+    const titles = stars === 3 ? ['闖關冠軍！', '太厲害了！', '全部都會！']
+      : stars === 2 ? ['做得好！', '好棒！', '很厲害喔！']
+      : ['有努力喔！', '多練習會更好！', '再玩一次吧！'];
     const title = titles[Math.floor(Math.random() * titles.length)];
     el.title.textContent = title + (stars === 3 ? ' 🏆' : stars === 2 ? ' 🎉' : ' 💪');
     const who = Store.getCurrentPlayer();
+    const plain = `${who ? who + '，' : ''}答對 ${correct} / ${total} 題`;
     el.line.textContent = opts.line
-      || `${who ? who + ', you' : 'You'} got ${correct} / ${total} right`
-        + (opts.bestStreak >= 3 ? `  •  best streak 🔥${opts.bestStreak}` : '');
+      || plain + (opts.bestStreak >= 3 ? `  •  最多連對 🔥${opts.bestStreak}` : '');
     el.score.textContent = opts.score || 0;
 
     lastPack = opts.packId;
     replayFn = opts.replay || null;
     const isBest = Store.setBest(opts.packId, opts.score || 0);
     const best = Store.getBest(opts.packId);
-    el.best.textContent = isBest ? '🏅 New high score!' : (best ? 'High score: ' + best : '');
+    el.best.textContent = isBest ? '🏅 新紀錄！' : (best ? '最高分：' + best : '');
 
     // prize-machine coins: one per correct answer, plus a star bonus.
     // Chinese games pay double — a little nudge towards learning characters.
@@ -58,7 +65,7 @@ window.Results = (function () {
     if (zh) coinsEarned *= 2;
     if (coinsEarned) { Store.addCoins(coinsEarned); Sfx.coin(); }
     el.coins.textContent = coinsEarned
-      ? '💰 +' + coinsEarned + ' coins earned!' + (zh ? ' 🀄 ×2 bonus!' : '')
+      ? '💰 得到 ' + coinsEarned + ' 枚金幣！' + (zh ? ' 🀄 中文遊戲雙倍！' : '')
       : '';
 
     // daily quests + the parent's learning log
@@ -69,12 +76,12 @@ window.Results = (function () {
       .concat(Store.noteGamePlayed(opts.packId));
     if (el.quests) {
       el.quests.innerHTML = questsDone
-        .map(q => '🎯 Daily quest done! ' + q.icon + ' +💰' + q.reward)
+        .map(q => '🎯 完成今日任務！ ' + q.icon + ' +💰' + q.reward)
         .join('<br>');
       el.quests.classList.toggle('hidden', !questsDone.length);
       if (questsDone.length) { Sfx.coin(); Confetti.emojiBurst(['🎯', '⭐'], 10); }
     }
-    if (el.prizes) el.prizes.textContent = '🎁 Prizes · 💰' + Store.getCoins();
+    if (el.prizes) el.prizes.textContent = '🎁 扭蛋 · 💰' + Store.getCoins();
 
     // a good round earns a key that opens a new game (a couple a day)
     const gotKey = stars >= 2 && Store.earnKey();
@@ -82,11 +89,22 @@ window.Results = (function () {
       el.key.classList.toggle('hidden', !gotKey);
       if (gotKey) {
         const left = Store.lockedGames().length;
-        el.key.textContent = '🔑 You earned a key! Unlock a new game 得到一把鑰匙，可以開新遊戲！'
-          + (left > 1 ? ' (' + left + ' games waiting)' : '');
+        el.key.textContent = '🔑 得到一把鑰匙，可以打開新遊戲！'
+          + (left > 1 ? '（還有 ' + left + ' 個遊戲等你）' : '');
         setTimeout(() => { Sfx.coin(); Confetti.emojiBurst(['🔑', '✨'], 12); }, 900);
 
       }
+    }
+
+    // writing is the goal: offer to write a character met in this round,
+    // the one with the fewest writing stars so far
+    const met = Store.takeRoundChars().filter(ch => window.Writer && Writer.writable(ch));
+    const ws = Store.getWriteStars();
+    met.sort((a, b) => (ws[a] || 0) - (ws[b] || 0));
+    writeCh = met[0] || '';
+    if (el.write) {
+      el.write.classList.toggle('hidden', !writeCh);
+      el.write.innerHTML = writeCh ? '✍️ 寫寫看「<span class="wt-ch">' + writeCh + '</span>」' : '';
     }
 
     const buddy = Store.getBuddy();
@@ -95,12 +113,13 @@ window.Results = (function () {
 
     showScreen('results');
     Sfx.fanfare();
-    // Pip reads the result: "Great job! You got 8 out of 10!" (+ the key news)
-    const said = [{ text: title, lang: 'en' }, { gap: 200 }];
-    if (opts.line) said.push({ text: String(opts.line).replace(/[^\x00-\x7f]+/g, ' ').trim(), lang: 'en' });
-    else said.push({ text: 'You got', lang: 'en' }, { text: String(correct), lang: 'en' }, { text: 'out of', lang: 'en' }, { text: String(total), lang: 'en' });
-    if (isBest && opts.score) said.push({ gap: 250 }, { text: 'New high score!', lang: 'en' });
-    if (gotKey) said.push({ gap: 300 }, { text: 'You earned a key! Go unlock a new game!', lang: 'en' });
+    // Pip reads the result in Chinese: "做得好！答對八題，總共十題。" (+ the key news)
+    const spoken = t => String(t).replace(/[^\u3400-\u9fff\w\s，。！？、：/]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const said = [{ text: title, lang: 'zh' }, { gap: 200 }];
+    said.push({ text: opts.line ? spoken(opts.line) : `答對${correct}題，總共${total}題。`, lang: 'zh' });
+    if (isBest && opts.score) said.push({ gap: 250 }, { text: '新紀錄！', lang: 'zh' });
+    if (gotKey) said.push({ gap: 300 }, { text: '你得到一把鑰匙！可以去打開新遊戲囉！', lang: 'zh' });
+    if (writeCh) said.push({ gap: 300 }, { text: '剛剛的「' + writeCh + '」，要不要寫寫看？', lang: 'zh' });
     setTimeout(() => { if (document.getElementById('screen-results').classList.contains('active')) Sfx.sayChain(said); }, 900);
     if (stars >= 2) { Confetti.rain(120); setTimeout(() => Confetti.rain(80), 600); }
     if (stars === 3) Confetti.emojiBurst(['⭐', '🌟'], 16);

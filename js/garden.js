@@ -20,11 +20,11 @@ window.Garden = (function () {
           <span>💧 <b>${due.length}</b> thirsty</span>
           <span>🌳 <b>${trees}</b> trees</span>
         </div>
-        <button class="big-btn green garden-water" type="button">💧 Water the garden 澆水</button>
+        <button class="big-btn green garden-water" type="button">💧 澆水</button>
         <p class="garden-hint">${chars.length
-          ? (due.length ? 'Thirsty plants grow when you answer them right today! 答對就會長大'
-            : 'Everything is watered — come back tomorrow for more growing! 明天再來澆水')
-          : 'Play any Chinese game to plant your first seeds! 玩任何中文遊戲就會種下種子'}</p>
+          ? (due.length ? '口渴的字，今天答對就會長大！'
+            : '都澆好水了，明天再來看它們長大！')
+          : '玩任何中文遊戲，就會種下第一顆種子！'}</p>
       </div>
       <div class="garden-bed"></div>
       <div class="garden-legend">${STAGE.map((e, i) => '<span>' + e + ' ' + STAGE_NAME[i] + '</span>').join('')}</div>`;
@@ -48,7 +48,7 @@ window.Garden = (function () {
         + (thirsty ? '<span class="plant-drop">💧</span>' : '')
         + '<span class="plant-en"></span>';
       p.querySelector('.plant-char').textContent = ch;
-      p.querySelector('.plant-en').textContent = (w.pic ? w.pic + ' ' : '') + w.en;
+      p.querySelector('.plant-en').textContent = (w.pic || '') + Mini.hint(w.en);
       p.title = STAGE_NAME[c.stage] + ' · seen ' + c.seen + ' times';
       p.addEventListener('click', () => {
         Sfx.pop();
@@ -58,7 +58,7 @@ window.Garden = (function () {
       ui.bed.appendChild(p);
     });
     if (!chars.length) {
-      ui.bed.innerHTML = '<div class="garden-empty">🪴<br>No plants yet!<br><small>Characters you meet in other games are planted here.</small></div>';
+      ui.bed.innerHTML = '<div class="garden-empty">🪴<br>還沒有植物喔！<br><small>在其他遊戲遇到的字，都會種在這裡。</small></div>';
     }
   }
 

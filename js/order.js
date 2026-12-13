@@ -23,16 +23,16 @@ window.Order = (function () {
     idx = 0; score = 0; correct = 0;
     const stage = Mini.open(api, '🧱 Sentence Builder 造句');
     stage.innerHTML = `
-      <div class="mini-head">${Mini.progress(1, ROUND)}<div class="pill score-pill"><span class="mini-score">0</span> pts</div></div>
+      <div class="mini-head">${Mini.progress(1, ROUND)}<div class="pill score-pill"><span class="mini-score">0</span> 分</div></div>
       <div class="order-card">
         <div class="order-scene"></div>
         <div class="order-en"></div>
-        <button class="speak-btn order-say" type="button">🔊 Hear the sentence</button>
+        <button class="speak-btn order-say" type="button">🔊 聽句子</button>
         <div class="order-slots"></div>
         <div class="mini-msg order-msg"></div>
       </div>
       <div class="order-blocks"></div>
-      <button class="big-btn green mini-next hidden" type="button">Next ▶</button>`;
+      <button class="big-btn green mini-next hidden" type="button">下一個 ▶</button>`;
     ui = {
       prog: stage.querySelector('.mini-progress'), score: stage.querySelector('.mini-score'),
       scene: stage.querySelector('.order-scene'), en: stage.querySelector('.order-en'),
@@ -56,7 +56,7 @@ window.Order = (function () {
     ui.scene.textContent = s.pic;
     ui.en.textContent = s.en;
     ui.next.classList.add('hidden');
-    ui.msg.textContent = 'Tap the blocks in order! 照順序排好';
+    ui.msg.textContent = '照順序點積木，排出句子！';
     // shuffle until the blocks are out of order
     let order = s.words.map((_, i) => i);
     do { Store.shuffle(order); } while (order.every((v, i) => v === i) && order.length > 1);
@@ -116,7 +116,7 @@ window.Order = (function () {
       misses++;
       Sfx.wrong();
       ui.slots.classList.add('shake');
-      ui.msg.textContent = misses >= 2 ? '💡 Listen: the first block is glowing 第一塊亮亮的' : 'Not quite — listen again! 再聽一次';
+      ui.msg.textContent = misses >= 2 ? '💡 第一塊在發亮，從它開始！' : '不太對，再聽一次！';
       Mini.later(() => {
         ui.slots.classList.remove('shake');
         placed = placed.map(() => null);

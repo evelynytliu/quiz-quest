@@ -279,6 +279,8 @@ window.Store = (function () {
       emoji: '🧮',
       text: `${a} ${op} ${b} = ?`,
       speak: `${a} ${op === '+' ? 'plus' : 'minus'} ${b}. What is the answer?`,
+      // said in pieces so recorded numbers can be stitched: 7 · 加 · 6 · 等於多少？
+      speakZh: [String(a), op === '+' ? '加' : '減', String(b), '等於多少？'],
       math: { a, b, op },
       options,
       correct,
@@ -329,7 +331,7 @@ window.Store = (function () {
       return {
         id: uid(), packId, type: 'zhpic',
         emoji: w.ch, zh: w.ch, en: w.en,
-        text: 'Tap the matching picture!',
+        text: '點出對的圖！',
         options: opts.map(x => x.pic),
         optZh: opts.map(x => x.ch),
         correct: opts.indexOf(w),
@@ -349,7 +351,7 @@ window.Store = (function () {
       id: uid(), packId, type: 'zh',
       emoji: mode === 'see' ? w.pic : '👂',
       zh: w.ch, en: w.en,
-      text: 'Listen and tap the word you hear',
+      text: '聽一聽，點出你聽到的字',
       options: opts.map(x => x.ch),
       correct: opts.indexOf(w),
       time: 30, level
@@ -405,7 +407,7 @@ window.Store = (function () {
       return {
         id: uid(), packId: 'zh-sentences', type: 'zhpic',
         emoji: s.ch, zh: s.ch, en: s.en,
-        text: 'Tap the matching picture!',
+        text: '點出對的圖！',
         options: opts.map(x => x.pic),
         optZh: opts.map(x => x.ch),
         correct: opts.indexOf(s),
@@ -418,7 +420,7 @@ window.Store = (function () {
       id: uid(), packId: 'zh-sentences', type: 'zh',
       emoji: mode === 'see' ? s.pic : '👂',
       zh: s.ch, en: s.en,
-      text: 'Listen and tap the sentence you hear',
+      text: '聽一聽，點出你聽到的句子',
       options: opts.map(x => x.ch),
       correct: opts.indexOf(s),
       time: 30, level
@@ -450,7 +452,7 @@ window.Store = (function () {
       return {
         id: uid(), packId: 'zh-twins', type: 'zhodd',
         emoji: '🔍', zh: odd, en: oddEn, base, baseEn,
-        text: 'Tap the one that is different! 找出不一樣的字',
+        text: '找出不一樣的字！',
         say: '哪一個不一樣？',
         after: { zh: base + '，' + odd, en: baseEn + ' … ' + oddEn },
         // spoken after answering: the common character with its meaning,
@@ -505,7 +507,7 @@ window.Store = (function () {
         id: uid(), packId: 'zh-count', type: 'zh',
         emoji: c.pic.repeat(k), count: k,
         zh: phrase(k), en: NUM_EN[k] + ' ' + c.en + (k > 1 ? 's' : ''),
-        text: 'How many? 有幾' + c.m + c.ch + '？',
+        text: '有幾' + c.m + c.ch + '？',
         say: '有幾' + c.m + c.ch + '？',
         options: opts, correct: opts.indexOf(phrase(k)), time: 30, level
       };
@@ -540,8 +542,13 @@ window.Store = (function () {
   }
   // note a meeting with a character (or a word/sentence — each known
   // character in it gets credit). Returns the characters that grew.
+  // characters met in the current round, so the results screen can say
+  // "you just met 火 — want to write it?"
+  let roundChars = [];
+  function takeRoundChars() { const r = roundChars; roundChars = []; return r; }
   function noteChars(text, right) {
     const st = getCharStats();
+    Array.from(String(text || '')).forEach(ch => { if (CJK_RE.test(ch) && roundChars.indexOf(ch) < 0) roundChars.push(ch); });
     const grown = [];
     const seen = new Set();
     Array.from(String(text || '')).forEach(ch => {
@@ -778,10 +785,10 @@ window.Store = (function () {
   /* ---------- daily quests (per player, reset each day) ---------- */
   const QUEST_KEY = 'milesQuiz.quests.v1';
   const QUESTS = [
-    { id: 'zhround', icon: '🀄', label: 'Play a Chinese game 玩一場中文遊戲', goal: 1, reward: 10 },
-    { id: 'write',   icon: '✍️', label: 'Write 3 characters 寫三個字',        goal: 3, reward: 10 },
-    { id: 'correct', icon: '✅', label: 'Get 10 right 答對十題',              goal: 10, reward: 10 },
-    { id: 'variety', icon: '🎲', label: 'Try 3 different games 玩三種遊戲',    goal: 3, reward: 10 }
+    { id: 'zhround', icon: '🀄', label: '玩一場中文遊戲', goal: 1, reward: 10 },
+    { id: 'write',   icon: '✍️', label: '寫三個字', goal: 3, reward: 20 },
+    { id: 'correct', icon: '✅', label: '答對十題', goal: 10, reward: 10 },
+    { id: 'variety', icon: '🎲', label: '玩三種不同的遊戲', goal: 3, reward: 10 }
   ];
   function questState() {
     const all = readJSON(QUEST_KEY, {});
@@ -917,7 +924,7 @@ window.Store = (function () {
 
   /* ---------- settings (read aloud / sounds / timer) ---------- */
   const SETTINGS_KEY = 'milesQuiz.settings.v1';
-  const SETTINGS_DEFAULT = { voice: true, sfx: true, timer: true };
+  const SETTINGS_DEFAULT = { voice: true, sfx: true, timer: true, enHint: false };
   function getSettings() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) {}
@@ -947,7 +954,7 @@ window.Store = (function () {
     exportJSON, importJSON, resetDefaults,
     generateMath, generateZh, generateZhWords, generateZhSentences,
     generateTwins, generateOpposites, generateCount, generateGarden, shuffle, shuffleOptions,
-    getCharStats, noteChar, noteChars, dueChars, charDue, noteGamePlayed, todayStr,
+    getCharStats, noteChar, noteChars, takeRoundChars, dueChars, charDue, noteGamePlayed, todayStr,
     getBest, setBest, uid,
     getPlayers, getCurrentPlayer, setCurrentPlayer, addPlayer, removePlayer,
     getCoins, addCoins, getStickers, addSticker, getBuddy, setBuddy,

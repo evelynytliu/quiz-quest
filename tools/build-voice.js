@@ -28,41 +28,45 @@ const CLIPS = path.join(VOICE, 'clips');
 const key = t => String(t).trim().replace(/\s+/g, ' ');
 const fileOf = k => crypto.createHash('sha1').update(k, 'utf8').digest('hex').slice(0, 12) + '.mp3';
 
-/* ---------- fixed lines (keep in step with js/game.js and js/main.js) ---------- */
+/* ---------- fixed lines (keep in step with the js/ files) ---------- */
 const DIR = {
-  host: 'Pip（主持人）：溫暖、明亮、友善；自然的人聲，不要機器人效果；語速約 0.9',
-  question: '題目：慢一點、咬字清楚，像念給 5 歲孩子聽；關鍵字稍微加重',
-  option: '選項：每個選項語氣完全一樣、平平地念（不能聽出哪個是答案）；念完留短停頓',
-  praise: '答對：開心、有精神、短短一句就收',
-  encourage: '答錯：溫柔、鼓勵，不失望、不說教',
-  number: '數字：中性清楚，像在數數；單獨念，前後不帶語氣',
-  glue: '連接詞：中性，會跟前後的錄音接起來，頭尾不要拉長、不要降調結尾',
-  results: '結算：慶祝感，但不要太吵',
-  zhChar: '中文單字：國語標準音（台灣），清楚、單獨念一個字，不拖音；適合用 VoAI 台灣聲線',
+  host: 'Pip（英文主持）：只在英文題組出現；溫暖、明亮、友善，語速約 0.9',
+  question: '英文題目：慢一點、咬字清楚，像念給 5 歲孩子聽；關鍵字稍微加重',
+  option: '英文選項：每個選項語氣完全一樣、平平地念（不能聽出哪個是答案）',
+  praise: '英文答對：開心、有精神、短短一句就收',
+  encourage: '英文答錯：溫柔、鼓勵，不失望、不說教',
+  glue: '英文連接詞：中性，頭尾不要拉長',
+  gloss: '（選配）英文小註解：只有大人打開「英文提示」才會念',
+  zhHost: '皮皮（國語主持）：溫暖、親切、像大哥哥大姊姊；語速自然偏慢',
+  zhPraise: '國語答對／結算：開心、有精神，短短一句就收',
+  zhEncourage: '國語答錯：溫柔、鼓勵，不失望',
+  zhNum: '國語數字：中性清楚，單獨念，前後不帶語氣（數學題會拼接）',
+  zhGlue: '國語連接詞：中性，會跟數字接起來，頭尾不拖音',
+  zhChar: '中文單字：國語標準音（台灣），清楚、單獨念一個字，不拖音',
   zhWord: '中文詞語：國語，像指著圖片教孩子念，自然、清楚',
   zhSent: '中文短句：國語，像念繪本，帶一點笑意；斷詞自然（遊戲會跟著字一個一個亮）',
   zhAsk: '中文提問：國語，溫柔的問句語氣（上揚）',
-  zhPair: '中文配對：兩個字/詞之間有明顯停頓，像在比較',
-  gloss: '英文小註解：中文念完後的英文意思，輕一點、短短帶過'
+  zhPair: '中文配對：兩個字/詞之間有明顯停頓，像在比較'
 };
 const FIXED = [
-  ['host', "Hi! I'm Pip. Pick a game and let's play!"],
-  ['host', "Hi Miles! Pick a game and let's play!"],
   ['host', 'Get ready!'],
-  ['host', 'How tricky do you want it?'],
   ['glue', 'Is it…'],
-  ['glue', 'plus'], ['glue', 'minus'],
-  ['glue', 'What is the answer?'],
   ['glue', 'The answer is'],
-  ['glue', 'You got'], ['glue', 'out of'],
+  ['host', "I didn't catch that. Try again, or tap your answer."],
   ...['Yes!', 'You got it!', 'Awesome!', 'Super!', 'Nice one!', 'Correct!'].map(t => ['praise', t]),
-  ...['Good try!', 'Almost!', 'Nice try!', 'Keep going!', "Time's up!"].map(t => ['encourage', t]),
-  ...['Quiz Champion!', 'Incredible!', 'Perfect brain!', 'Great job!', 'Well done!', 'So good!',
-      'Good try!', 'Keep practising!', 'Nice effort!', 'New high score!'].map(t => ['results', t]),
-  ['host', 'Easy'], ['host', 'Medium'], ['host', 'Challenge'],
-  ['host', 'Stop playing?'],
-  ['host', 'Pick a level'],
-  ['host', 'You earned a key! Go unlock a new game!']
+  ...['Good try!', 'Almost!', 'Nice try!', 'Keep going!', "Time's up!"].map(t => ['encourage', t])
+];
+// Chinese lines Pip says everywhere outside the English games
+const FIXED_ZH = [
+  ['zhHost', '嗨！我是皮皮。今天想玩什麼？'], ['zhHost', '嗨！我是皮皮。今天要不要寫三個字？'],
+  ['zhHost', '好！我念給你聽。'], ['zhHost', '不玩了嗎？'], ['zhHost', '選一個難度'],
+  ['zhHost', '你得到一把鑰匙！可以去打開新遊戲囉！'], ['zhHost', '今天的三個字寫完了！送你一把鑰匙！'],
+  ['zhHost', '它後來變成哪個字？'], ['zhHost', '這一彈收齊了！新的扭蛋機來了！'], ['zhHost', '這一彈收齊了！你全部都收齊了！'],
+  ['zhGlue', '答案是'], ['zhGlue', '加'], ['zhGlue', '減'], ['zhGlue', '等於多少？'],
+  ...['答對了！', '好棒！', '太厲害了！', '沒錯！', '你好棒！', '新紀錄！',
+      '闖關冠軍！', '太厲害了！', '全部都會！', '做得好！', '很厲害喔！',
+      '有努力喔！', '多練習會更好！', '再玩一次吧！'].map(t => ['zhPraise', t]),
+  ...['差一點點！', '沒關係！', '再試試看！', '加油！', '時間到！'].map(t => ['zhEncourage', t])
 ];
 
 /* ---------- numbers 0–999 spoken as words ---------- */
@@ -74,6 +78,16 @@ function words(n) {
   if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
   const h = Math.floor(n / 100), r = n % 100;
   return ONES[h] + ' hundred' + (r ? ' ' + words(r) : '');
+}
+
+/* numbers 0–999 the way they are said in Taiwan Mandarin: 2 二, 200 兩百, 105 一百零五 */
+const ZD = '零一二三四五六七八九';
+function zhWords(n) {
+  if (n < 10) return ZD[n];
+  if (n < 20) return '十' + (n % 10 ? ZD[n % 10] : '');
+  if (n < 100) return ZD[Math.floor(n / 10)] + '十' + (n % 10 ? ZD[n % 10] : '');
+  const h = Math.floor(n / 100), r = n % 100;
+  return (h === 2 ? '兩' : ZD[h]) + '百' + (r === 0 ? '' : r < 10 ? '零' + ZD[r] : (r < 20 ? '一' : '') + zhWords(r));
 }
 
 /* ---------- collect ---------- */
@@ -89,25 +103,46 @@ function collect(backupPath) {
     if (!k || rows.has(k)) return;
     rows.set(k, { file: fileOf(k), key: k, say: say || k, cat, dir: DIR[cat] || '' });
   };
+  const zh = (cat, t) => add(cat, 'zh:' + key(t), key(t));
+  const read = f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+  const zhPart = t => (String(t).match(/[㐀-鿿][㐀-鿿\s]*/) || [''])[0].trim();
+  const enOnly = t => String(t).replace(/[^\x00-\x7f]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+  /* English: only inside the English question packs */
   FIXED.forEach(([c, t]) => add(c, t));
   const seed = loadSeed();
-  // pack names are said at the countdown: "Science Lab! Get ready!" (English part only)
-  const enOnly = t => String(t).replace(/[^\x00-\x7f]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const packNames = new Set((seed.packs || []).map(p => enOnly(p.name)));
-  const mainJs = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
-  // the Chinese games live in main.js, not the seed
-  for (const m of mainJs.matchAll(/name: *'([^']+)'/g)) packNames.add(enOnly(m[1]));
-  packNames.forEach(n => n && add('host', n + '! Get ready!'));
-  // level picker: Pip reads the question, then each level's name
-  for (const m of mainJs.matchAll(/desc: *'([^']+)'/g)) add('host', m[1]);
-  for (const m of mainJs.matchAll(/\['[^\x00-\x7f]+ ([A-Za-z][^']*)', '/g)) add('host', m[1]);
+  const enPacks = (seed.packs || []).filter(p => p.lang !== 'zh' && p.id !== 'math-machine');
+  enPacks.forEach(p => add('host', enOnly(p.name) + '! Get ready!'));
   const banks = [seed];
   if (backupPath) banks.push(JSON.parse(fs.readFileSync(backupPath, 'utf8')));
+  const enIds = new Set(enPacks.map(p => p.id));
   banks.forEach(bank => (bank.questions || []).forEach(q => {
+    if (bank === seed && !enIds.has(q.packId)) return;
     add('question', q.speak || q.text);
     (q.options || []).forEach(o => add('option', String(o)));
   }));
-  for (let n = 0; n <= 999; n++) add('number', String(n), words(n));
+
+  /* Chinese: home, dialogs, results, prizes, Math Machine and all Chinese games */
+  FIXED_ZH.forEach(([c, t]) => zh(c, t));
+  const mainJs = read('main.js');
+  const ZH_NAME = { 'math-machine': '數學機器' };
+  (seed.packs || []).filter(p => p.lang === 'zh' || p.id === 'math-machine').forEach(p => {
+    const t = zhPart(p.name) || ZH_NAME[p.id];
+    zh('zhHost', t + '！準備好了嗎？');
+    zh('zhHost', '解鎖了！' + t + '！');
+  });
+  for (const m of mainJs.matchAll(/desc: *'([^']+)'/g)) zh('zhHost', m[1]);          // level picker question
+  for (const m of mainJs.matchAll(/\[\['([^']+)', '[^']*'\], \['([^']+)', '[^']*'\], \['([^']+)', '[^']*'\]\]/g))
+    [m[1], m[2], m[3]].forEach(n => zh('zhHost', n.replace(/^[^㐀-鿿\w]+/, '')));   // level names
+  for (let n = 0; n <= 10; n++) zh('zhHost', `答對${n}題，總共10題。`);
+  // results: "剛剛的「火」，要不要寫寫看？" for every character on the writing map
+  const writeChars = new Set();
+  for (const m of read('write.js').matchAll(/chars: \[([^\]]+)\]/g)) m[1].replace(/'([^']+)'/g, (_, c) => writeChars.add(c));
+  writeChars.forEach(c => zh('zhHost', '剛剛的「' + c + '」，要不要寫寫看？'));
+  // prize machine: "哇！你抽到聰明的狐狸！"
+  const zn = read('prizes.js').match(/const ZH_NAME = (\{.*?\});/);
+  if (zn) Object.values(JSON.parse(zn[1])).forEach(n => zh('zhPraise', '哇！你抽到' + n + '！'));
+  for (let n = 0; n <= 999; n++) add('zhNum', 'zh:' + n, zhWords(n));                // Math Machine
   collectZh(add);
   return [...rows.values()];
 }
@@ -148,11 +183,12 @@ function writeScript(backupPath) {
 
   const by = {};
   rows.forEach(r => { by[r.cat] = by[r.cat] || { n: 0, c: 0 }; by[r.cat].n++; by[r.cat].c += r.say.length; });
-  const total = rows.reduce((a, r) => a + r.say.length, 0);
+  const core = rows.filter(r => r.cat !== 'gloss');
+  const total = core.reduce((a, r) => a + r.say.length, 0);
   const report = ['Miles Quiz Quest · 錄音統計（node tools/build-voice.js script 產生）', '',
     ...Object.entries(by).map(([c, v]) => `${c.padEnd(10)} ${String(v.n).padStart(5)} 句  ${String(v.c).padStart(7)} 字元`),
-    '', `合計 ${rows.length} 句、${total} 字元（英文：字母＋空白，數字以英文單字計；中文：一個字算一個字元）`,
-    `　英文 ${rows.filter(r => !r.key.startsWith('zh:')).length} 句；中文 ${rows.filter(r => r.key.startsWith('zh:')).length} 句（key 以 zh: 開頭）`].join('\n');
+    '', `合計 ${core.length} 句、${total} 字元（不含選配的 gloss 英文小註解）`,
+    `　英文 ${core.filter(r => !r.key.startsWith('zh:')).length} 句；中文 ${core.filter(r => r.key.startsWith('zh:')).length} 句（key 以 zh: 開頭）`].join('\n');
   fs.writeFileSync(path.join(VOICE, '錄音統計.txt'), report + '\n', 'utf8');
   console.log(report);
 }
