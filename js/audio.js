@@ -162,12 +162,34 @@ window.Sfx = (function () {
   const clipFor = (text, lang) => CLIPS[(lang === 'zh' ? 'zh:' : '') + norm(text)];
   window.__voiceMiss = new Set();     // lines with no recording yet (handy when planning recordings)
   const player = new Audio(); player.preload = 'auto';
-  const warmed = new Set();
-  const warm = src => {
-    if (warmed.has(src) || typeof fetch !== 'function') return;
-    warmed.add(src);
-    fetch(src).catch(() => warmed.delete(src));
-  };
+  // Recordings are decoded once into memory and played through Web Audio, so a
+  // chain like "9 · 加 · 5 · 等於多少？" runs on without the pause an <audio>
+  // element takes to load and start each file (long on iPhones). The <audio>
+  // element is the fallback when Web Audio isn't available or a file won't decode.
+  const bufs = new Map();             // src → Promise<AudioBuffer>
+  function loadBuf(src) {
+    if (bufs.has(src)) return bufs.get(src);
+    const c = ac();
+    if (!c || typeof fetch !== 'function') return Promise.reject(new Error('no web audio'));
+    const p = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(ab => new Promise((ok, bad) => {         // old Safari only has the callback form
+        const q = c.decodeAudioData(ab, ok, bad);
+        if (q && q.then) q.then(ok, bad);
+      }));
+    p.catch(() => bufs.delete(src));
+    bufs.set(src, p);
+    return p;
+  }
+  const warm = src => { loadBuf(src).catch(() => {}); };
+  let voiceOut = null, curNode = null;
+  function voiceBus() {
+    const c = ac(); if (!c) return null;
+    if (!voiceOut) { voiceOut = c.createGain(); voiceOut.gain.value = 1; voiceOut.connect(c.destination); }
+    return voiceOut;
+  }
+  // iPhone (iOS 17+): let Web Audio play even with the silent switch on, like the
+  // <audio> element did, so turning to Web Audio doesn't mute Pip
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 
   let chain = 0;                      // bumped whenever the queue is replaced or stopped
   let busy = false;
@@ -194,6 +216,7 @@ window.Sfx = (function () {
     busy = false;
     player.onended = player.onerror = null;
     try { player.pause(); } catch (e) {}
+    if (curNode) { const n = curNode; curNode = null; n.onended = null; try { n.stop(); } catch (e) {} }
     if (hasTTS) { try { speechSynthesis.cancel(); } catch (e) {} }
     flushIdle();
   }
@@ -235,25 +258,42 @@ window.Sfx = (function () {
       const fall = () => { stopFollow(); if (fellBack || finished || id !== chain) return; fellBack = true; tts(); };
       // a recording has no word timings: report progress in proportion to how
       // much of the clip has played (skipping its short silent head and tail)
-      const startFollow = () => {
+      const startFollow = pos => {
         if (!it.onBoundary || follow) return;
         const n = Array.from(String(it.text)).length;
         let last = -1;
         follow = setInterval(() => {
           if (id !== chain || finished) { stopFollow(); return; }
-          const d = player.duration;
+          const [t, d] = pos();
           if (!d || !isFinite(d)) return;
-          const f = Math.min(.999, Math.max(0, (player.currentTime - .1) / Math.max(.2, d - .5)));
+          const f = Math.min(.999, Math.max(0, (t - .05) / Math.max(.2, d - .15)));
           const k = Math.floor(f * n);
           if (k !== last) { last = k; try { it.onBoundary(k, 1); } catch (e) {} }
-        }, 40);
+        }, 30);
       };
-      player.onended = () => { stopFollow(); if (id === chain) fin(); };
-      player.onerror = fall;
-      player.onplaying = () => { begin(); startFollow(); };
-      player.src = src;
-      const p = player.play();
-      if (p && p.catch) p.catch(e => { if (!e || e.name !== 'AbortError') fall(); });
+      const viaElement = () => {
+        if (id !== chain || finished) return;
+        player.onended = () => { stopFollow(); if (id === chain) fin(); };
+        player.onerror = fall;
+        player.onplaying = () => { begin(); startFollow(() => [player.currentTime, player.duration]); };
+        player.src = src;
+        const p = player.play();
+        if (p && p.catch) p.catch(e => { if (!e || e.name !== 'AbortError') fall(); });
+      };
+      const c = ac();
+      if (!c || c.state !== 'running') { viaElement(); return; }   // not unlocked yet
+      loadBuf(src).then(buf => {
+        if (id !== chain || finished) return;
+        const node = c.createBufferSource();
+        node.buffer = buf;
+        node.connect(voiceBus());
+        node.onended = () => { if (curNode === node) curNode = null; stopFollow(); if (id === chain) fin(); };
+        curNode = node;
+        const at = c.currentTime;
+        node.start();
+        begin();
+        startFollow(() => [c.currentTime - at, buf.duration]);
+      }, viaElement);
       return;
     }
     if (!it.silent) window.__voiceMiss.add((it.lang === 'zh' ? 'zh:' : '') + norm(it.text));
