@@ -111,11 +111,17 @@ const HAN = /[\u3400-\u9fff]/;
 const toSay = t => Array.from(String(t).replace(/(\d)\s*[–—-]\s*(\d)/g, '$1到$2').replace(/\d{1,3}/g, d => B.zhWords(+d)))
   .map((c, i, a) => ALONE[c] && !HAN.test(a[i - 1] || '') && !HAN.test(a[i + 1] || '') ? ALONE[c] : c).join('');
 
-async function tts(text, v, cat) {
+// Single-syllable numbers read from 「四」 came out as a faint 「ㄕ」 or 「ㄒㄒ」; sent as the
+// digit itself they sound right (Evelyn compared four ways on 2026-12-13 and chose this),
+// except 8, which as a digit sounded like 「ㄅ」 and is sent as 「八。」 a little slower.
+const SPECIAL = { 'zh:8': { text: '八。', speed: .85 } };
+for (let n = 0; n <= 10; n++) if (n !== 8) SPECIAL['zh:' + n] = { text: String(n), speed: .9 };
+
+async function tts(text, v, cat, over) {
   // numbers sometimes come back with the last syllable cut off (「七十二」→「七十」);
   // ending them with 「。」 makes VoAI finish the word
-  const body = { version: v.model, text: toSay(text) + (cat === 'zhNum' ? '。' : ''), speaker: v.speaker, style: v.style || '預設',
-    speed: v.speed || 1, pitch_shift: v.pitch || 0 };
+  const body = { version: v.model, text: over ? over.text : toSay(text) + (cat === 'zhNum' ? '。' : ''),
+    speaker: v.speaker, style: v.style || '預設', speed: (over && over.speed) || v.speed || 1, pitch_shift: v.pitch || 0 };
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {
       const r = await fetch(API + '/TTS/Speech', { method: 'POST', body: JSON.stringify(body),
@@ -217,7 +223,7 @@ async function generate(args) {
       const v = await voiceFor(conf, r.cat);
       let buf = null, worst = Infinity;
       for (let take = 1; take <= 5 && worst > 0; take++) {   // retry broken takes
-        const b = await tts(r.say, v, r.cat), w = badness(b, r.say);
+        const b = await tts(r.say, v, r.cat, SPECIAL[r.key]), w = badness(b, r.say);
         if (w < worst) { buf = b; worst = w; }
         if (w > 0) console.log(`    「${r.say}」第 ${take} 次聽起來不完整（${w}）${take < 5 ? '，重錄' : ''}`);
       }
