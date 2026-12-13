@@ -50,9 +50,17 @@ window.Game = (function () {
     fbNext: document.getElementById('feedback-next')
   };
 
+  // after answering, "hear it again" replays the answer (no clock to pause)
+  let replay = null;
   el.speakBtn.addEventListener('click', () => {
-    if (!queue[idx] || locked) return;
-    Sfx.tap(); listenWhileReading(readCurrent);
+    if (!queue[idx] || paused) return;
+    Sfx.tap();
+    if (locked) {
+      if (!replay) return;
+      Sfx.stopSpeak(); clearSpeaking(); stopKaraoke(); replay();
+      return;
+    }
+    listenWhileReading(readCurrent);
   });
   // hearing something again never costs time: the clock waits while Pip talks
   function listenWhileReading(fn) {
@@ -90,6 +98,11 @@ window.Game = (function () {
   let karaokeTimer = null;
   let kCtl = null;                    // controller for the active karaoke
   function stopKaraoke() { clearTimeout(karaokeTimer); karaokeTimer = null; kCtl = null; }
+  // The highlight only ever moves forward, one character at a time: when
+  // speech reports it is further along, the highlight hurries to catch up
+  // (never skipping a character); when speech is behind, it waits (never
+  // lighting a character twice). iPhones report progress a word at a time
+  // ("恐龍" · "騎" · "馬"), so the clock walks through a word on its own.
   function karaoke(target, text) {
     stopKaraoke();
     if (!target) return null;
@@ -100,25 +113,39 @@ window.Game = (function () {
       target.appendChild(s);
       return s;
     });
-    let i = -1;
+    const last = spans.length - 1;
+    const HURRY = 70;                 // ms per character while catching up
+    let i = -1;                       // the character lit now
+    let want = -1;                    // where speech says it has reached
+    let cap = last;                   // how far the clock may go on its own
+    let done = false;                 // speech has finished
     const light = j => spans.forEach((s, k) => s.classList.toggle('lit', k === j));
-    const step = () => {
+    const tick = () => {
+      clearTimeout(karaokeTimer);
+      if (i >= cap) {                 // wait for speech (or wrap up when it's over)
+        if (done) karaokeTimer = setTimeout(() => light(-1), 250);
+        return;
+      }
       i++;
-      if (i > spans.length) return;
       light(i);
-      karaokeTimer = setTimeout(step, Sfx.zhPace());
+      karaokeTimer = setTimeout(tick, (done || i < want) ? HURRY : Sfx.zhPace());
     };
-    karaokeTimer = setTimeout(step, 300);   // small lead-in while speech spins up
+    karaokeTimer = setTimeout(tick, 300);   // small lead-in while speech spins up
     kCtl = {
-      // live speech progress: jump straight to this character
-      to(idx) {
-        clearTimeout(karaokeTimer);
-        i = idx;
-        light(idx);
-        karaokeTimer = setTimeout(step, Sfx.zhPace());
+      // live speech progress: speech is now at character idx (a word of len)
+      to(idx, len) {
+        if (done || idx < 0 || idx > last) return;
+        const end = Math.min(last, idx + Math.max(1, len || 2) - 1);
+        if (idx <= i) { cap = Math.max(i, end); return; }   // highlight is ahead: hold
+        want = idx; cap = end;
+        tick();
       },
-      // speech finished: nothing left to follow
-      end() { clearTimeout(karaokeTimer); light(-1); }
+      // speech finished: light whatever is left, quickly, then clear
+      end() {
+        if (done) return;
+        done = true; want = last; cap = last;
+        tick();
+      }
     };
     return kCtl;
   }
@@ -127,7 +154,7 @@ window.Game = (function () {
   function karaokeHooks(ctl) {
     return [
       on => { if (!on && kCtl === ctl && ctl) ctl.end(); },
-      idx => { if (kCtl === ctl && ctl) ctl.to(idx); }
+      (idx, len) => { if (kCtl === ctl && ctl) ctl.to(idx, len); }
     ];
   }
 
@@ -429,6 +456,7 @@ window.Game = (function () {
 
   function showQuestion() {
     locked = false;
+    replay = null;
     qTok++;
     advTok++;
     stopKaraoke();
@@ -514,7 +542,9 @@ window.Game = (function () {
         const say = q.type === 'zhpic' && q.optZh ? q.optZh[i] : opt;
         btn.querySelector('.opt-speak').addEventListener('click', e => {
           e.stopPropagation();
-          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => Sfx.speakZh(String(say), on => setSpeaking(i, on))); }
+          Sfx.tap(); Sfx.stopSpeak(); clearSpeaking(); stopKaraoke();
+          if (locked) Sfx.speakZh(String(say), on => setSpeaking(i, on));   // reviewing after the answer
+          else listenWhileReading(() => Sfx.speakZh(String(say), on => setSpeaking(i, on)));
         });
         el.answers.appendChild(btn);
       });
@@ -530,7 +560,9 @@ window.Game = (function () {
         btn.addEventListener('click', () => answer(i, btn));
         btn.querySelector('.opt-speak').addEventListener('click', e => {
           e.stopPropagation();
-          if (!locked) { Sfx.tap(); clearSpeaking(); listenWhileReading(() => say(String(opt), on => setSpeaking(i, on))); }
+          Sfx.tap(); Sfx.stopSpeak(); clearSpeaking();
+          if (locked) say(String(opt), on => setSpeaking(i, on));            // reviewing after the answer
+          else listenWhileReading(() => say(String(opt), on => setSpeaking(i, on)));
         });
         el.answers.appendChild(btn);
       });
@@ -653,7 +685,10 @@ window.Game = (function () {
     // disable buttons & reveal (twin tiles stay tappable so each one can
     // be heard while reviewing)
     [...el.answers.children].forEach((b, i) => {
-      if (q.type !== 'zhodd') b.style.pointerEvents = 'none';
+      if (q.type !== 'zhodd') {
+        b.style.pointerEvents = 'none';
+        const sp = b.querySelector('.opt-speak'); if (sp) sp.style.pointerEvents = 'auto';   // still hear each one
+      }
       b.classList.remove('speaking');
       if (i === q.correct) b.classList.add('right');
       else if (i === choice) b.classList.add('wrong');
@@ -700,7 +735,10 @@ window.Game = (function () {
     setListenState('idle', '');
     const q = queue[idx];
     [...el.answers.children].forEach((b, i) => {
-      if (q.type !== 'zhodd') b.style.pointerEvents = 'none';
+      if (q.type !== 'zhodd') {
+        b.style.pointerEvents = 'none';
+        const sp = b.querySelector('.opt-speak'); if (sp) sp.style.pointerEvents = 'auto';   // still hear each one
+      }
       b.classList.remove('speaking');
       if (i === q.correct) b.classList.add('right'); else b.classList.add('dimmed');
     });
@@ -787,6 +825,12 @@ window.Game = (function () {
       requestAnimationFrame(() => el.feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     }
     const tok = ++advTok;
+    // "hear it again" after answering: the answer, read the same way
+    const qSaid = [].concat(cq.speakZh || cq.speak || cq.text || []).map(String);
+    replay = isZh ? sayAnswer
+      : () => Sfx.sayChain([].concat(
+          qSaid.map(t => ({ text: t, lang: lang() })),
+          [{ gap: 250 }, { text: T('The answer is', '答案是'), lang: lang() }, { text: String(correctText), lang: lang() }]));
     const autoNext = ms => { advanceTimer = setTimeout(() => Sfx.whenIdle(() => { if (tok === advTok && !paused) next(); }, 6000), ms); };
     if (right === true) {
       const praise = pick(PRAISE[lang()]);

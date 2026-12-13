@@ -219,7 +219,7 @@ window.Sfx = (function () {
       u.volume = it.silent ? 0 : 1;
       u.onstart = begin; u.onend = fin; u.onerror = fin;
       if (it.onBoundary) u.onboundary = e => {
-        if (id === chain && e && typeof e.charIndex === 'number') { try { it.onBoundary(e.charIndex); } catch (er) {} }
+        if (id === chain && e && typeof e.charIndex === 'number') { try { it.onBoundary(e.charIndex, e.charLength || 0); } catch (er) {} }
       };
       try { speechSynthesis.speak(u); } catch (e) { fin(); }
     };
