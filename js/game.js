@@ -415,6 +415,7 @@ window.Game = (function () {
     stopKaraoke();
     const q = queue[idx];
     showScreen('quiz');
+    if (window.scrollY > 0) window.scrollTo(0, 0);   // phones may have scrolled down to the feedback card
     el.progress.textContent = (idx + 1) + ' / ' + queue.length;
     el.score.textContent = score;
     el.feedback.classList.add('hidden');
@@ -756,6 +757,11 @@ window.Game = (function () {
         el.fbStamp.textContent = pick(STAMPS);
         el.fbStamp.classList.remove('show'); void el.fbStamp.offsetWidth; el.fbStamp.classList.add('show');
       }
+    }
+    // phones: the card is under the answers — bring the right answer and the
+    // card into view together
+    if (getComputedStyle(el.feedback).position !== 'fixed') {
+      requestAnimationFrame(() => el.feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     }
     const tok = ++advTok;
     const autoNext = ms => { advanceTimer = setTimeout(() => Sfx.whenIdle(() => { if (tok === advTok && !paused) next(); }, 6000), ms); };
