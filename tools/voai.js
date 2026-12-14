@@ -113,9 +113,10 @@ const toSay = t => Array.from(String(t).replace(/(\d)\s*[–—-]\s*(\d)/g, '$1�
 
 // Single-syllable numbers read from 「四」 came out as a faint 「ㄕ」 or 「ㄒㄒ」; sent as the
 // digit itself they sound right (Evelyn compared four ways on 2026-12-13 and chose this),
-// except 8, which as a digit sounded like 「ㄅ」 and is sent as 「八。」 a little slower.
-const SPECIAL = { 'zh:8': { text: '八。', speed: .85 } };
-for (let n = 0; n <= 10; n++) if (n !== 8) SPECIAL['zh:' + n] = { text: String(n), speed: .9 };
+// except 8, which as a digit sounded like 「ㄅ」 and is sent as 「八」 slower (0.75),
+// and 3, which as a digit came out as only an 「s」 (Evelyn, 2026-12-14) and is sent as 「三。」.
+const SPECIAL = { 'zh:8': { text: '八', speed: .75 }, 'zh:3': { text: '三。', speed: .85 } };
+for (let n = 0; n <= 10; n++) if (!SPECIAL['zh:' + n]) SPECIAL['zh:' + n] = { text: String(n), speed: .9 };
 
 async function tts(text, v, cat, over) {
   // numbers sometimes come back with the last syllable cut off (「七十二」→「七十」);
